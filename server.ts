@@ -100,6 +100,9 @@ async function startServer() {
     dotfiles: 'allow',
   }));
 
+  // Only pass through actual static binary/script assets or API requests
+  const STATIC_ASSET_REGEX = /\.(js|mjs|css|svg|png|jpg|jpeg|gif|ico|woff|woff2|ttf|eot|webp|avif|mp4|mp3|map)$/i;
+
   if (!isProd) {
     // Development mode: Mount Vite middleware with custom appType for SSR
     const { createServer } = await import('vite');
@@ -114,8 +117,8 @@ async function startServer() {
 
     // SSR & Markdown content negotiation handler for pages
     app.get('*', async (req, res, next) => {
-      // Pass through asset files or api requests
-      if (req.path.includes('.') || req.path.startsWith('/api')) {
+      // Pass through static assets or api requests
+      if (STATIC_ASSET_REGEX.test(req.path) || req.path.startsWith('/api')) {
         return next();
       }
 
@@ -172,7 +175,7 @@ async function startServer() {
 
     // SSR & Markdown content negotiation handler for pages in production
     app.get('*', (req, res, next) => {
-      if (req.path.includes('.') || req.path.startsWith('/api')) {
+      if (STATIC_ASSET_REGEX.test(req.path) || req.path.startsWith('/api')) {
         return next();
       }
 
@@ -198,7 +201,9 @@ async function startServer() {
       }
 
       try {
-        const templatePath = path.resolve(distPath, 'index.html');
+        const templatePath = fs.existsSync(path.resolve(distPath, '_template.html'))
+          ? path.resolve(distPath, '_template.html')
+          : path.resolve(distPath, 'index.html');
         const template = fs.readFileSync(templatePath, 'utf-8');
         const html = renderPageHtml(template, isKnown ? req.originalUrl : '/404');
 
@@ -213,6 +218,39 @@ async function startServer() {
       }
     });
   }
+
+  // Universal terminal 404 handler for any unmapped path or method
+  app.use((req, res) => {
+    res.status(404);
+    const wantsMarkdown =
+      (req.headers.accept || '').toLowerCase().includes('text/markdown') ||
+      req.query.format === 'markdown' ||
+      req.query.format === 'md';
+
+    if (wantsMarkdown) {
+      return res.set({
+        'Content-Type': 'text/markdown; charset=utf-8',
+        'Link': AGENT_LINK_HEADER,
+      }).send(renderPageMarkdown('/404'));
+    }
+
+    try {
+      const templatePath = isProd
+        ? (fs.existsSync(path.resolve(path.resolve(__dirname, 'dist'), '_template.html'))
+            ? path.resolve(path.resolve(__dirname, 'dist'), '_template.html')
+            : path.resolve(path.resolve(__dirname, 'dist'), 'index.html'))
+        : path.resolve(__dirname, 'index.html');
+
+      const template = fs.readFileSync(templatePath, 'utf-8');
+      const html = renderPageHtml(template, '/404');
+      return res.set({
+        'Content-Type': 'text/html; charset=utf-8',
+        'Link': AGENT_LINK_HEADER,
+      }).end(html);
+    } catch {
+      return res.type('html').send('<!doctype html><title>404 Not Found</title><h1>404 Page Not Found</h1><p>The requested URL does not exist on ClipFatch.</p>');
+    }
+  });
 
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`[ClipFatch] Server listening on http://0.0.0.0:${PORT} (mode: ${isProd ? 'production' : 'development'})`);

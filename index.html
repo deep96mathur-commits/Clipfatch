@@ -118,78 +118,92 @@
     <script>
       (function() {
         if (typeof window === 'undefined') return;
-        var nav = window.navigator;
-        if (!nav) return;
-        if (!nav.modelContext) {
-          var toolList = [];
-          nav.modelContext = {
-            registerTool: function(tool) {
-              toolList.push(tool);
-              return true;
-            },
-            getTools: function() { return toolList; },
-            tools: toolList
-          };
-        }
-        if (typeof nav.modelContext.registerTool === 'function') {
+
+        function tryRegisterWebMcp() {
           try {
-            nav.modelContext.registerTool({
-              name: 'analyze_video',
-              description: 'Analyze a public social media video URL from Facebook, Instagram, or X and retrieve video/audio streams.',
-              inputSchema: {
-                type: 'object',
-                properties: {
-                  url: { type: 'string', description: 'Public video or reel URL' }
-                },
-                required: ['url']
-              },
-              execute: function(params) {
-                return fetch('/api/video-info', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({ url: params.url })
-                }).then(function(r) { return r.json(); });
-              }
-            });
+            var mc = (typeof document !== 'undefined' && document.modelContext) ||
+                     (typeof navigator !== 'undefined' && navigator.modelContext);
 
-            nav.modelContext.registerTool({
-              name: 'download_video',
-              description: 'Download video in 1080p, 720p, or 480p MP4 format with synchronized audio.',
-              inputSchema: {
-                type: 'object',
-                properties: {
-                  url: { type: 'string', description: 'Public video URL' },
-                  quality: { type: 'string', enum: ['1080p', '720p', '480p', 'best'], default: '1080p' }
+            if (mc && typeof mc.registerTool === 'function') {
+              mc.registerTool({
+                name: 'analyze_video',
+                description: 'Analyze a public social media video URL from Facebook, Instagram, or X and retrieve video/audio streams.',
+                inputSchema: {
+                  type: 'object',
+                  properties: {
+                    url: { type: 'string', description: 'Public video or reel URL' }
+                  },
+                  required: ['url']
                 },
-                required: ['url']
-              },
-              execute: function(params) {
-                return Promise.resolve({
-                  downloadUrl: '/api/download?url=' + encodeURIComponent(params.url) + '&quality=' + (params.quality || '1080p')
-                });
-              }
-            });
+                execute: function(params) {
+                  return fetch('/api/video-info', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ url: params.url })
+                  }).then(function(r) { return r.json(); });
+                }
+              });
 
-            nav.modelContext.registerTool({
-              name: 'extract_mp3',
-              description: 'Extract MP3 audio soundtrack at 48, 128, or 320 kbps from a social media video.',
-              inputSchema: {
-                type: 'object',
-                properties: {
-                  url: { type: 'string', description: 'Public video URL' },
-                  bitrate: { type: 'number', enum: [48, 128, 320], default: 128 }
+              mc.registerTool({
+                name: 'download_video',
+                description: 'Download video in 1080p, 720p, or 480p MP4 format with synchronized audio.',
+                inputSchema: {
+                  type: 'object',
+                  properties: {
+                    url: { type: 'string', description: 'Public video URL' },
+                    quality: { type: 'string', enum: ['1080p', '720p', '480p', 'best'], default: '1080p' }
+                  },
+                  required: ['url']
                 },
-                required: ['url']
-              },
-              execute: function(params) {
-                return Promise.resolve({
-                  downloadUrl: '/api/mp3?url=' + encodeURIComponent(params.url) + '&bitrate=' + (params.bitrate || 128)
-                });
-              }
-            });
-          } catch (e) {
-            console.warn('[WebMCP] Early tool registration failed', e);
+                execute: function(params) {
+                  return Promise.resolve({
+                    downloadUrl: '/api/download?url=' + encodeURIComponent(params.url) + '&quality=' + (params.quality || '1080p')
+                  });
+                }
+              });
+
+              mc.registerTool({
+                name: 'extract_mp3',
+                description: 'Extract MP3 audio soundtrack at 48, 128, or 320 kbps from a social media video.',
+                inputSchema: {
+                  type: 'object',
+                  properties: {
+                    url: { type: 'string', description: 'Public video URL' },
+                    bitrate: { type: 'number', enum: [48, 128, 320], default: 128 }
+                  },
+                  required: ['url']
+                },
+                execute: function(params) {
+                  return Promise.resolve({
+                    downloadUrl: '/api/mp3?url=' + encodeURIComponent(params.url) + '&bitrate=' + (params.bitrate || 128)
+                  });
+                }
+              });
+
+              return true;
+            }
+          } catch (_) {
+            return false;
           }
+          return false;
+        }
+
+        // Register immediately
+        if (!tryRegisterWebMcp()) {
+          // Retry on DOMContentLoaded, load, and brief interval in case injected asynchronously
+          if (typeof document !== 'undefined') {
+            document.addEventListener('DOMContentLoaded', tryRegisterWebMcp);
+          }
+          if (typeof window !== 'undefined') {
+            window.addEventListener('load', tryRegisterWebMcp);
+          }
+          var attempts = 0;
+          var interval = setInterval(function() {
+            attempts++;
+            if (tryRegisterWebMcp() || attempts > 20) {
+              clearInterval(interval);
+            }
+          }, 100);
         }
       })();
     </script>
@@ -640,25 +654,31 @@
 
         function initPasteHooks() {
           document.addEventListener('paste', function (e) {
-            const input = e.target.closest('input[type="text"], input[name="url"], input[aria-label*="URL"]');
-            if (input) {
-              const container = input.closest('form > div') || input.parentElement;
-              triggerPasteBounce(container);
-            }
+            try {
+              if (!e.target || typeof e.target.closest !== 'function') return;
+              const input = e.target.closest('input[type="text"], input[name="url"], input[aria-label*="URL"]');
+              if (input) {
+                const container = input.closest('form > div') || input.parentElement;
+                triggerPasteBounce(container);
+              }
+            } catch (_) {}
           });
 
           // Detect clicks on "Paste" button inside the hero input bar
           document.addEventListener('click', function (e) {
-            const pasteBtn = e.target.closest('button');
-            if (pasteBtn && pasteBtn.textContent.trim().toLowerCase().includes('paste')) {
-              const form = pasteBtn.closest('form');
-              if (form) {
-                const container = form.querySelector('div:first-child');
-                setTimeout(function () {
-                  triggerPasteBounce(container);
-                }, 120);
+            try {
+              if (!e.target || typeof e.target.closest !== 'function') return;
+              const pasteBtn = e.target.closest('button');
+              if (pasteBtn && pasteBtn.textContent && pasteBtn.textContent.trim().toLowerCase().includes('paste')) {
+                const form = pasteBtn.closest('form');
+                if (form) {
+                  const container = form.querySelector('div:first-child');
+                  setTimeout(function () {
+                    triggerPasteBounce(container);
+                  }, 120);
+                }
               }
-            }
+            } catch (_) {}
           });
         }
 
@@ -669,26 +689,29 @@
 
         function initSubmitProtection() {
           document.addEventListener('submit', function (e) {
-            const submitBtn = e.target.querySelector('button[type="submit"]');
-            if (!submitBtn) return;
+            try {
+              if (!e.target || typeof e.target.querySelector !== 'function') return;
+              const submitBtn = e.target.querySelector('button[type="submit"]');
+              if (!submitBtn) return;
 
-            // Guard against duplicate rapid submissions
-            if (isFetchingVideo || submitBtn.disabled) {
-              e.preventDefault();
-              return;
-            }
+              // Guard against duplicate rapid submissions
+              if (isFetchingVideo || submitBtn.disabled) {
+                e.preventDefault();
+                return;
+              }
 
-            isFetchingVideo = true;
-            submitBtn.setAttribute('data-loading', 'true');
+              isFetchingVideo = true;
+              submitBtn.setAttribute('data-loading', 'true');
 
-            // Show skeleton shimmer placeholder while results are loading
-            showSkeletonShimmer(e.target);
+              // Show skeleton shimmer placeholder while results are loading
+              showSkeletonShimmer(e.target);
 
-            // Safety timeout to reset state if request hangs or finishes
-            setTimeout(function () {
-              isFetchingVideo = false;
-              submitBtn.removeAttribute('data-loading');
-            }, 12000);
+              // Safety timeout to reset state if request hangs or finishes
+              setTimeout(function () {
+                isFetchingVideo = false;
+                submitBtn.removeAttribute('data-loading');
+              }, 12000);
+            } catch (_) {}
           }, true);
         }
 

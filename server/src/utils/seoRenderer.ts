@@ -287,6 +287,51 @@ export function getRouteConfig(route: string): RouteSeoConfig {
 }
 
 /**
+/**
+ * Safely replaces the entire <div id="root"> container without breaking on nested <div> tags.
+ * This completely prevents duplicate H1 elements and DOM nesting corruptions when rendering on top
+ * of a pre-rendered template.
+ */
+export function injectAppHtml(templateHtml: string, appHtml: string): string {
+  const rootIdx = templateHtml.indexOf('<div id="root">');
+  if (rootIdx === -1) {
+    return templateHtml.replace('</body>', `<div id="root">${appHtml}</div></body>`);
+  }
+
+  const afterRootStart = rootIdx + '<div id="root">'.length;
+  // Count nesting depth to find the exact matching closing </div>
+  let depth = 1;
+  let pos = afterRootStart;
+  while (depth > 0 && pos < templateHtml.length) {
+    const nextOpen = templateHtml.indexOf('<div', pos);
+    const nextClose = templateHtml.indexOf('</div>', pos);
+
+    if (nextClose === -1) break;
+
+    if (nextOpen !== -1 && nextOpen < nextClose) {
+      depth++;
+      pos = nextOpen + 4;
+    } else {
+      depth--;
+      if (depth === 0) {
+        return (
+          templateHtml.slice(0, rootIdx) +
+          `<div id="root">${appHtml}</div>` +
+          templateHtml.slice(nextClose + 6)
+        );
+      }
+      pos = nextClose + 6;
+    }
+  }
+
+  // Fallback if closing tag not found
+  return templateHtml.replace(
+    /<div id="root"[^>]*>[\s\S]*?<\/div>(?=\s*(?:<!--|<script|<\/body))/i,
+    `<div id="root">${appHtml}</div>`
+  );
+}
+
+/**
  * Server-renders the React App for the given route and injects
  * tailored metadata, title, OpenGraph tags, Twitter tags, and Schema.org JSON-LD.
  */
@@ -309,11 +354,8 @@ export function renderPageHtml(templateHtml: string, route: string): string {
   };
   const jsonLdScript = `<script type="application/ld+json">${JSON.stringify(jsonLdGraph)}</script>`;
 
-  // 3. Inject pre-rendered React markup into root container
-  let result = templateHtml.replace(
-    /<div id="root"[^>]*>[\s\S]*?<\/div>/,
-    `<div id="root">${appHtml}</div>`
-  );
+  // 3. Inject pre-rendered React markup into root container cleanly
+  let result = injectAppHtml(templateHtml, appHtml);
 
   // 4. Replace <title>
   result = result.replace(/<title>[\s\S]*?<\/title>/i, `<title>${config.title}</title>`);

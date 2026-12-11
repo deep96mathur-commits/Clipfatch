@@ -189,9 +189,12 @@ export const Hero = forwardRef<HeroHandle, HeroProps>(({
 
         {/* Input Bar Form with WebMCP tool declarations */}
         <form
+          action="/api/video-info"
+          method="POST"
           onSubmit={handleSubmit}
           toolname="analyze_video"
           tooldescription="Analyze a public social media video URL from Facebook, Instagram, or X and retrieve video/audio streams"
+          toolautosubmit="true"
           data-toolname="analyze_video"
           data-tooldescription="Analyze a public social media video URL from Facebook, Instagram, or X and retrieve video/audio streams"
           className="relative max-w-3xl mx-auto mb-4"
@@ -210,7 +213,8 @@ export const Hero = forwardRef<HeroHandle, HeroProps>(({
                 spellCheck={false}
                 enterKeyHint="go"
                 toolparam="url"
-                toolparam-description="The public social media video URL to download"
+                toolparamdescription="The public social media video URL from Facebook, Instagram, or X to analyze and download"
+                toolparam-description="The public social media video URL from Facebook, Instagram, or X to analyze and download"
                 toolparam-type="string"
                 data-toolparam="url"
                 value={url}

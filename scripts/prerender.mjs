@@ -17,6 +17,9 @@ async function main() {
   console.log('[Prerender] Pre-rendering static HTML pages for SEO...');
   const template = fs.readFileSync(templateFile, 'utf-8');
 
+  // Save clean unrendered template for server-side dynamic requests
+  fs.writeFileSync(path.join(distDir, '_template.html'), template, 'utf-8');
+
   // Import seoRenderer
   const { renderPageHtml, ROUTES_CONFIG } = await import('../server/src/utils/seoRenderer.js');
 

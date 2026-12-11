@@ -1,6 +1,7 @@
 /**
  * WebMCP (Model Context Protocol) Browser Integration
  * Exposes in-browser tools to autonomous AI agents via navigator.modelContext.registerTool()
+ * and document.modelContext.registerTool().
  */
 
 export interface WebMcpTool {
@@ -17,29 +18,23 @@ export interface WebMcpTool {
 export function registerWebMcpTools(): void {
   if (typeof window === 'undefined') return;
 
-  // Ensure navigator.modelContext container exists if not pre-injected by agent runner
-  const nav = window.navigator as unknown as {
-    modelContext?: {
-      registerTool?: (tool: WebMcpTool) => void;
-      getTools?: () => WebMcpTool[];
-      tools?: WebMcpTool[];
+  try {
+    const doc = window.document as unknown as {
+      modelContext?: {
+        registerTool?: (tool: WebMcpTool) => void | Promise<void>;
+      };
     };
-  };
 
-  if (!nav.modelContext) {
-    const toolRegistry: WebMcpTool[] = [];
-    nav.modelContext = {
-      registerTool: (tool: WebMcpTool) => {
-        toolRegistry.push(tool);
-      },
-      getTools: () => toolRegistry,
-      tools: toolRegistry,
+    const nav = window.navigator as unknown as {
+      modelContext?: {
+        registerTool?: (tool: WebMcpTool) => void | Promise<void>;
+      };
     };
-  }
 
-  if (typeof nav.modelContext?.registerTool === 'function') {
-    try {
-      nav.modelContext.registerTool({
+    const mc = (doc && doc.modelContext) || (nav && nav.modelContext);
+
+    if (mc && typeof mc.registerTool === 'function') {
+      mc.registerTool({
         name: 'analyze_video',
         description: 'Analyze a public video URL from Facebook, Instagram, or X and retrieve available resolutions and streams.',
         inputSchema: {
@@ -62,7 +57,7 @@ export function registerWebMcpTools(): void {
         },
       });
 
-      nav.modelContext.registerTool({
+      mc.registerTool({
         name: 'download_video',
         description: 'Download video in 1080p, 720p, or 480p MP4 format with synchronized audio.',
         inputSchema: {
@@ -88,7 +83,7 @@ export function registerWebMcpTools(): void {
         },
       });
 
-      nav.modelContext.registerTool({
+      mc.registerTool({
         name: 'extract_mp3',
         description: 'Extract MP3 audio soundtrack at 48, 128, or 320 kbps from a social media video.',
         inputSchema: {
@@ -114,7 +109,7 @@ export function registerWebMcpTools(): void {
         },
       });
 
-      nav.modelContext.registerTool({
+      mc.registerTool({
         name: 'get_health',
         description: 'Check backend downloader and media processing operational health.',
         inputSchema: {
@@ -126,8 +121,8 @@ export function registerWebMcpTools(): void {
           return await res.json();
         },
       });
-    } catch (e) {
-      console.warn('[WebMCP] Tool registration failed:', e);
     }
+  } catch (e) {
+    console.warn('[WebMCP] Safe tool registration notice:', e);
   }
 }
