@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /api/
 
-Sitemap: https://clipfetch.app/sitemap.xml
+Sitemap: https://clipfatch.com/sitemap.xml

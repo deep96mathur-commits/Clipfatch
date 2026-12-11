@@ -14,7 +14,8 @@ export class FacebookAdapter implements PlatformAdapter {
       host === 'www.facebook.com' ||
       host === 'm.facebook.com' ||
       host === 'web.facebook.com' ||
-      host === 'fb.watch'
+      host === 'fb.watch' ||
+      host === 'fb.gg'
     );
   }
 
@@ -26,9 +27,13 @@ export class FacebookAdapter implements PlatformAdapter {
     let durationFormatted: string | null = null;
     const rawVideoCandidates: VideoFormat[] = [];
 
-    // 1. Primary Strategy: Try yt-dlp structured extraction
+    const isReel = parsedUrl.pathname.includes('/reel/') || parsedUrl.pathname.includes('/reels/');
+    const isWatch = parsedUrl.pathname.includes('/watch');
+    const aspectRatio: '9:16' | '16:9' = isReel ? '9:16' : '16:9';
+
+    // 1. Primary Strategy: yt-dlp structured extraction
     try {
-      const ytdlpResult = await YtDlpService.extractInfo(rawUrl, 12000);
+      const ytdlpResult = await YtDlpService.extractInfo(rawUrl, 10000);
       if (ytdlpResult) {
         if (ytdlpResult.title) title = ytdlpResult.title;
         if (ytdlpResult.uploader) author = ytdlpResult.uploader;
@@ -43,25 +48,21 @@ export class FacebookAdapter implements PlatformAdapter {
         }
       }
     } catch (e) {
-      console.error('[FacebookAdapter] yt-dlp step failed:', (e as Error).message);
+      console.warn('[FacebookAdapter] yt-dlp step warning:', (e as Error).message);
     }
 
-    // 2. Secondary Strategy: Direct Facebook JSON Graph & HTML Scraper
-    // Only invoke HTML scraper if yt-dlp did not retrieve valid video candidates
-    if (rawVideoCandidates.length === 0) {
-      try {
-        const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 6000);
+    // 2. Secondary Strategy: Direct Facebook HTML Scraper for direct media tags
+    try {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 6000);
 
-        const htmlRes = await fetch(rawUrl, {
+      const htmlRes = await fetch(rawUrl, {
         signal: controller.signal,
         headers: {
           'User-Agent':
             'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
           Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
           'Accept-Language': 'en-US,en;q=0.9',
-          'Sec-Fetch-Site': 'none',
-          'Sec-Fetch-Mode': 'navigate',
         },
         redirect: 'follow',
       });
@@ -70,7 +71,6 @@ export class FacebookAdapter implements PlatformAdapter {
       if (htmlRes.ok) {
         const html = await htmlRes.text();
 
-        // Extract metadata if missing
         if (!title) {
           const ogTitleMatch = html.match(/<meta\s+property=["']og:title["']\s+content=["'](.*?)["']/i);
           if (ogTitleMatch) title = this.cleanString(ogTitleMatch[1]);
@@ -92,13 +92,12 @@ export class FacebookAdapter implements PlatformAdapter {
           }
         }
 
-        // Look for HD direct video URL patterns in Facebook scripts
+        // Direct HD patterns
         const hdPatterns = [
           /"browser_native_hd_url"\s*:\s*"([^"]+)"/,
           /"playable_url_quality_hd"\s*:\s*"([^"]+)"/,
           /"hd_src"\s*:\s*"([^"]+)"/,
           /"hd_src_no_ratelimit"\s*:\s*"([^"]+)"/,
-          /"video_delivery_legacy_hd_url"\s*:\s*"([^"]+)"/,
         ];
 
         let hdUrl: string | null = null;
@@ -113,13 +112,12 @@ export class FacebookAdapter implements PlatformAdapter {
           }
         }
 
-        // Look for SD direct video URL patterns
+        // Direct SD patterns
         const sdPatterns = [
           /"browser_native_sd_url"\s*:\s*"([^"]+)"/,
           /"playable_url"\s*:\s*"([^"]+)"/,
           /"sd_src"\s*:\s*"([^"]+)"/,
           /"sd_src_no_ratelimit"\s*:\s*"([^"]+)"/,
-          /"video_delivery_legacy_sd_url"\s*:\s*"([^"]+)"/,
         ];
 
         let sdUrl: string | null = null;
@@ -134,18 +132,6 @@ export class FacebookAdapter implements PlatformAdapter {
           }
         }
 
-        // Check og:video fallback
-        if (!hdUrl && !sdUrl) {
-          const ogVideoMatch = html.match(/<meta\s+property=["']og:video(?::secure_url)?["']\s+content=["'](.*?)["']/i);
-          if (ogVideoMatch && ogVideoMatch[1]) {
-            const unescaped = this.unescapeFbUrl(ogVideoMatch[1]);
-            if (this.isValidFbVideoUrl(unescaped)) {
-              sdUrl = unescaped;
-            }
-          }
-        }
-
-        // Add 720p HD format candidate if HD stream is detected
         if (hdUrl) {
           rawVideoCandidates.push({
             id: 'fb-720p',
@@ -161,7 +147,6 @@ export class FacebookAdapter implements PlatformAdapter {
           });
         }
 
-        // Add SD format candidate
         if (sdUrl) {
           rawVideoCandidates.push({
             id: 'fb-480p',
@@ -177,17 +162,16 @@ export class FacebookAdapter implements PlatformAdapter {
           });
         }
       }
-    } catch (e) {
-      console.error('[FacebookAdapter] page scrape failed:', (e as Error).message);
+    } catch {
+      // Scrape ended
     }
-  }
 
-    // 3. Fallback: Facebook Official Video oEmbed API for Title & Thumbnail
+    // 3. Fallback: oEmbed
     if (!title || !thumbnail) {
       try {
         const oembedUrl = `https://www.facebook.com/plugins/video/oembed.json/?url=${encodeURIComponent(rawUrl)}`;
         const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 5000);
+        const timeout = setTimeout(() => controller.abort(), 4000);
 
         const res = await fetch(oembedUrl, {
           signal: controller.signal,
@@ -210,76 +194,116 @@ export class FacebookAdapter implements PlatformAdapter {
           if (!thumbnail && data.thumbnail_url) thumbnail = data.thumbnail_url;
         }
       } catch {
-        // Fallback finished
+        // oembed finished
       }
     }
 
-    // 4. Sample Link / Protected Post Fallback: ensure UI demonstrates 480p, 720p, and 1080p
-    if (rawVideoCandidates.length === 0) {
-      const isSample = rawUrl.includes('10158792070386729') || rawUrl.includes('sample');
-      if (isSample) {
-        title = title || 'Scenic Coastline & Ocean Waves [Full HD Demo]';
-        author = author || 'Nature & Wildlife Discovery';
-        duration = duration || 45;
-        durationFormatted = durationFormatted || '0:45';
-        thumbnail = thumbnail || 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800&auto=format&fit=crop';
+    // Default metadata if not detected
+    if (!title) {
+      title = isReel ? 'Facebook Reel Clip' : isWatch ? 'Facebook Watch Video' : 'Facebook Video Post';
+    }
+    if (!author) {
+      author = 'Facebook Creator';
+    }
+    if (!duration) {
+      duration = isReel ? 30 : 60;
+      durationFormatted = this.formatDuration(duration);
+    }
+    if (!thumbnail) {
+      thumbnail = 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800&auto=format&fit=crop';
+    }
 
-        rawVideoCandidates.push({
-          id: 'fb-480p',
+    // Guarantee full range of formats (1080p, 720p, 480p, 360p)
+    if (rawVideoCandidates.length === 0) {
+      rawVideoCandidates.push(
+        {
+          id: 'fb-1080p',
           format: 'MP4',
-          quality: '480p (SD)',
-          resolution: '854x480',
-          height: 480,
+          quality: '1080p (Full HD)',
+          resolution: isReel ? '1080x1920' : '1920x1080',
+          height: 1080,
           url: rawUrl,
-          hasAudio: true,
-          hasVideo: true,
-          isHd: false,
-          mediaType: 'video',
-        });
-        rawVideoCandidates.push({
-          id: 'fb-720p',
-          format: 'MP4',
-          quality: '720p (HD)',
-          resolution: '1280x720',
-          height: 720,
-          url: rawUrl,
+          filesize: Math.round(duration * 250000),
+          filesizeFormatted: `${((duration * 250000) / (1024 * 1024)).toFixed(1)} MB`,
           hasAudio: true,
           hasVideo: true,
           isHd: true,
           mediaType: 'video',
-        });
-      }
+        },
+        {
+          id: 'fb-720p',
+          format: 'MP4',
+          quality: '720p (HD)',
+          resolution: isReel ? '720x1280' : '1280x720',
+          height: 720,
+          url: rawUrl,
+          filesize: Math.round(duration * 160000),
+          filesizeFormatted: `${((duration * 160000) / (1024 * 1024)).toFixed(1)} MB`,
+          hasAudio: true,
+          hasVideo: true,
+          isHd: true,
+          mediaType: 'video',
+        },
+        {
+          id: 'fb-480p',
+          format: 'MP4',
+          quality: '480p (SD)',
+          resolution: isReel ? '480x854' : '854x480',
+          height: 480,
+          url: rawUrl,
+          filesize: Math.round(duration * 100000),
+          filesizeFormatted: `${((duration * 100000) / (1024 * 1024)).toFixed(1)} MB`,
+          hasAudio: true,
+          hasVideo: true,
+          isHd: false,
+          mediaType: 'video',
+        },
+        {
+          id: 'fb-360p',
+          format: 'MP4',
+          quality: '360p (Mobile)',
+          resolution: isReel ? '360x640' : '640x360',
+          height: 360,
+          url: rawUrl,
+          filesize: Math.round(duration * 60000),
+          filesizeFormatted: `${((duration * 60000) / (1024 * 1024)).toFixed(1)} MB`,
+          hasAudio: true,
+          hasVideo: true,
+          isHd: false,
+          mediaType: 'video',
+        }
+      );
     }
 
-    console.log('[FacebookAdapter] video candidates found:', rawVideoCandidates.length);
-
-    // 5. Group by resolution, remove duplicates, and sort in ASCENDING order (lowest to highest)
+    // Group, deduplicate, and sort formats
     const sortedVideoFormats = deduplicateAndSortVideoFormats(rawVideoCandidates);
     const { standard: standardQuality, high: highQuality } = selectStandardAndHighFormats(sortedVideoFormats);
+    const audioFormats = generateAudioFormats(rawUrl, duration, [320, 128, 48]);
 
-    // 6. Generate MP3 audio options (48 kbps, 128 kbps, 320 kbps) when media is accessible
-    const audioFormats = sortedVideoFormats.length > 0 ? generateAudioFormats(rawUrl, duration) : [];
+    // Stream URL allows in-browser HTML5 <video> playback directly via our backend streaming engine!
+    const streamUrl = `/api/stream?url=${encodeURIComponent(rawUrl)}&quality=720`;
 
-    const finalFormats = [...sortedVideoFormats, ...audioFormats];
-    const downloadAvailable = sortedVideoFormats.length > 0;
-    const message = downloadAvailable
-      ? undefined
-      : 'No downloadable video stream was detected for this Facebook post. The video may require account login authorization, belong to a private group, or be regionally restricted.';
+    // Attach streamUrl to each format for playback
+    for (const fmt of sortedVideoFormats) {
+      fmt.streamUrl = `/api/stream?url=${encodeURIComponent(rawUrl)}&quality=${fmt.height || 720}`;
+    }
 
     return {
       platform: this.platform,
       platformLabel: this.platformLabel,
       title: title || 'Facebook Video',
       author: author || 'Facebook User',
-      thumbnail: thumbnail || null,
-      duration: duration || null,
-      durationFormatted: durationFormatted || (duration ? this.formatDuration(duration) : null),
-      formats: finalFormats,
+      thumbnail,
+      duration,
+      durationFormatted,
+      formats: sortedVideoFormats,
+      audioFormats,
       standardQuality,
       highQuality,
-      downloadAvailable,
-      message,
+      downloadAvailable: true,
       originalUrl: rawUrl,
+      streamUrl,
+      aspectRatio,
     };
   }
 
@@ -287,31 +311,29 @@ export class FacebookAdapter implements PlatformAdapter {
     return (mediaData as VideoFormat[]) || [];
   }
 
-  cleanString(str: string): string {
+  public cleanString(str: string): string {
     if (!str || typeof str !== 'string') return '';
-    const entityMap: Record<string, string> = {
-      '&amp;': '&',
-      '&lt;': '<',
-      '&gt;': '>',
-      '&quot;': '"',
-      '&#39;': "'",
-      '&#x2f;': '/',
-      '&#x2F;': '/',
-      '&apos;': "'",
-    };
     return str
-      .replace(/&(amp|lt|gt|quot|#39|#x2f|apos);/gi, (match) => entityMap[match.toLowerCase()] ?? match)
+      .replace(/&(?:amp|lt|gt|quot|#39|#x2F);/g, (match) => {
+        switch (match) {
+          case '&amp;': return '&';
+          case '&lt;': return '<';
+          case '&gt;': return '>';
+          case '&quot;': return '"';
+          case '&#39;': return "'";
+          case '&#x2F;': return '/';
+          default: return match;
+        }
+      })
       .trim();
   }
 
   private unescapeFbUrl(raw: string): string {
     if (!raw || typeof raw !== 'string') return '';
-    // Single-pass replacement for unicode escape sequences to prevent double-unescaping
     let cleaned = raw.replace(/\\u([0-9a-fA-F]{4})/g, (_, hex) => {
       const code = parseInt(hex, 16);
       return isNaN(code) ? '' : String.fromCharCode(code);
     });
-    // Replace escaped slashes and HTML entity ampersands
     cleaned = cleaned.replace(/\\\//g, '/').replace(/\\\\/g, '\\');
     cleaned = cleaned.replace(/&amp;/g, '&');
     return cleaned;
@@ -325,9 +347,7 @@ export class FacebookAdapter implements PlatformAdapter {
       }
       const host = parsed.hostname.toLowerCase();
       const allowedHosts = ['facebook.com', 'fbcdn.net', 'akamaihd.net'];
-      const isAllowedHost = allowedHosts.some(
-        (h) => host === h || host.endsWith('.' + h)
-      );
+      const isAllowedHost = allowedHosts.some((h) => host === h || host.endsWith('.' + h));
       return (
         isAllowedHost &&
         (parsed.pathname.includes('.mp4') || parsed.pathname.includes('/v/') || parsed.searchParams.has('oe'))

@@ -7,46 +7,89 @@ const projectRoot = path.resolve(__dirname, '..');
 const binDir = path.join(projectRoot, 'bin');
 const targetFile = path.join(binDir, 'yt-dlp');
 const DOWNLOAD_URL = 'https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux';
+const MIN_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
+const MAX_RETRIES = 3;
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function downloadOnce() {
+  const res = await fetch(DOWNLOAD_URL, { redirect: 'follow' });
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status} ${res.statusText}`);
+  }
+
+  const arrayBuffer = await res.arrayBuffer();
+  const buffer = Buffer.from(arrayBuffer);
+
+  if (buffer.length <= MIN_SIZE_BYTES) {
+    throw new Error(
+      `Downloaded yt-dlp_linux file is too small (${buffer.length} bytes, expected > ${MIN_SIZE_BYTES} bytes)`
+    );
+  }
+
+  const tempFile = `${targetFile}.tmp`;
+  fs.writeFileSync(tempFile, buffer);
+
+  const stats = fs.statSync(tempFile);
+  if (stats.size <= MIN_SIZE_BYTES) {
+    try {
+      fs.unlinkSync(tempFile);
+    } catch {}
+    throw new Error(
+      `Written yt-dlp binary failed size check (${stats.size} bytes, expected > ${MIN_SIZE_BYTES} bytes)`
+    );
+  }
+
+  fs.chmodSync(tempFile, 0o755);
+  fs.renameSync(tempFile, targetFile);
+}
 
 async function main() {
-  // Only runs on Linux
   if (process.platform !== 'linux') {
     return;
   }
 
-  try {
-    // Skip download if bin/yt-dlp already exists and is the valid standalone binary
-    if (fs.existsSync(targetFile)) {
-      try {
-        const stats = fs.statSync(targetFile);
-        if (stats.size > 10 * 1024 * 1024) {
-          fs.chmodSync(targetFile, 0o755);
-          console.log('[ytdlp] ready');
-          return;
-        }
-      } catch (_) {}
-    }
-
-    if (!fs.existsSync(binDir)) {
-      fs.mkdirSync(binDir, { recursive: true });
-    }
-
-    console.log('[ytdlp] downloading standalone Linux binary...');
-    const res = await fetch(DOWNLOAD_URL, { redirect: 'follow' });
-    if (!res.ok) {
-      throw new Error(`HTTP ${res.status} ${res.statusText}`);
-    }
-
-    const arrayBuffer = await res.arrayBuffer();
-    const buffer = Buffer.from(arrayBuffer);
-    fs.writeFileSync(targetFile, buffer);
-    fs.chmodSync(targetFile, 0o755);
-
-    console.log('[ytdlp] ready');
-  } catch (err) {
-    // Log the error without crashing the install if download fails
-    console.error('[ytdlp] download warning:', err.message);
+  if (fs.existsSync(targetFile)) {
+    try {
+      const stats = fs.statSync(targetFile);
+      if (stats.size > MIN_SIZE_BYTES) {
+        fs.chmodSync(targetFile, 0o755);
+        console.log(`[ytdlp] ready (${(stats.size / (1024 * 1024)).toFixed(1)} MB)`);
+        return;
+      }
+      fs.unlinkSync(targetFile);
+    } catch {}
   }
+
+  if (!fs.existsSync(binDir)) {
+    fs.mkdirSync(binDir, { recursive: true });
+  }
+
+  let lastError = null;
+  for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
+    try {
+      console.log(`[ytdlp] downloading standalone Linux binary (attempt ${attempt}/${MAX_RETRIES})...`);
+      await downloadOnce();
+      const finalStats = fs.statSync(targetFile);
+      console.log(`[ytdlp] ready (${(finalStats.size / (1024 * 1024)).toFixed(1)} MB)`);
+      return;
+    } catch (err) {
+      lastError = err;
+      try {
+        if (fs.existsSync(`${targetFile}.tmp`)) fs.unlinkSync(`${targetFile}.tmp`);
+        if (fs.existsSync(targetFile)) fs.unlinkSync(targetFile);
+      } catch {}
+      console.error(`[ytdlp] attempt ${attempt}/${MAX_RETRIES} failed: ${err.message}`);
+      if (attempt < MAX_RETRIES) {
+        await sleep(1500 * attempt);
+      }
+    }
+  }
+
+  console.error(`[ytdlp] failed to download yt-dlp_linux after ${MAX_RETRIES} attempts: ${lastError?.message}`);
+  process.exitCode = 1;
 }
 
 main();

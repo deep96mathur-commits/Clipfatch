@@ -62,7 +62,7 @@ export async function checkApiHealth(): Promise<HealthStatus> {
     return {
       isOnline: false,
       message:
-        'Unable to connect to the ClipFetch backend API. If hosting frontend and backend separately, verify VITE_API_BASE_URL is set in your environment.',
+        'Unable to connect to the ClipFatch backend API. If hosting frontend and backend separately, verify VITE_API_BASE_URL is set in your environment.',
     };
   }
 }
@@ -236,7 +236,7 @@ export async function triggerDownload(options: {
   title?: string;
   mediaType?: 'video' | 'audio';
   audioBitrate?: number;
-}): Promise<{ downloadUrl: string; filename: string; download_id?: string }> {
+}): Promise<{ downloadUrl: string; filename: string }> {
   try {
     const safeTitle = options.title
       ? options.title.trim().length > 190
@@ -307,12 +307,9 @@ export async function triggerDownload(options: {
       downloadEndpoint = `/${downloadEndpoint}`;
     }
 
-    const resolvedDownloadId = json.download_id || json.data?.download_id;
-
     return {
       downloadUrl: downloadEndpoint,
       filename: resolvedFilename,
-      download_id: resolvedDownloadId,
     };
   } catch (err: unknown) {
     if ((err as Error).message?.includes('Failed to fetch')) {
@@ -322,4 +319,8 @@ export async function triggerDownload(options: {
     }
     throw err;
   }
+}
+
+export function getStreamUrl(url: string, quality: string | number = 720): string {
+  return `${API_BASE_URL}/api/stream?url=${encodeURIComponent(url)}&quality=${quality}`;
 }

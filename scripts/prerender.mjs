@@ -1,0 +1,49 @@
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const projectRoot = path.resolve(__dirname, '..');
+const distDir = path.join(projectRoot, 'dist');
+const templateFile = path.join(distDir, 'index.html');
+
+async function main() {
+  if (!fs.existsSync(templateFile)) {
+    console.log('[Prerender] dist/index.html not found, skipping prerender.');
+    return;
+  }
+
+  console.log('[Prerender] Pre-rendering static HTML pages for SEO...');
+  const template = fs.readFileSync(templateFile, 'utf-8');
+
+  // Import seoRenderer
+  const { renderPageHtml, ROUTES_CONFIG } = await import('../server/src/utils/seoRenderer.js');
+
+  const routes = Object.keys(ROUTES_CONFIG);
+  let count = 0;
+
+  for (const route of routes) {
+    const html = renderPageHtml(template, route);
+
+    if (route === '/') {
+      fs.writeFileSync(templateFile, html, 'utf-8');
+      count++;
+    } else {
+      const cleanRoute = route.replace(/^\//, '');
+      const targetDir = path.join(distDir, cleanRoute);
+      if (!fs.existsSync(targetDir)) {
+        fs.mkdirSync(targetDir, { recursive: true });
+      }
+      fs.writeFileSync(path.join(targetDir, 'index.html'), html, 'utf-8');
+      count++;
+    }
+  }
+
+  console.log(`[Prerender] Successfully pre-rendered ${count} pages into dist/`);
+}
+
+main().catch((err) => {
+  console.error('[Prerender] Error during pre-rendering:', err);
+  process.exit(1);
+});

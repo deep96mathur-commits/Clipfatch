@@ -43,19 +43,19 @@ export const LegalModals: React.FC<LegalModalsProps> = ({ activeModal, onClose }
           {activeModal === 'privacy' && (
             <>
               <p>
-                <strong>Last Updated: October 2026</strong>
+                <strong>Last Updated: December 2026</strong>
               </p>
               <h3 className="text-base font-bold text-slate-900 dark:text-white mt-4">
                 1. No Account or Personal Data Collection
               </h3>
               <p>
-                ClipFetch is designed with privacy by default. We do not require account registration, passwords, social logins, or personal details to use the service.
+                ClipFatch is designed with privacy by default. We do not require account registration, passwords, social logins, or personal details to use the service.
               </p>
               <h3 className="text-base font-bold text-slate-900 dark:text-white mt-4">
                 2. Ephemeral Media Processing
               </h3>
               <p>
-                ClipFetch does not store, host, or archive downloaded videos permanently. When you initiate a download, data is piped ephemerally directly from the source content delivery network to your browser and never retained on ClipFetch servers.
+                ClipFatch does not store, host, or archive downloaded videos permanently. When you initiate a download, data is piped ephemerally directly from the source content delivery network to your browser and never retained on ClipFatch servers.
               </p>
               <h3 className="text-base font-bold text-slate-900 dark:text-white mt-4">
                 3. Server Logs and Security
@@ -69,25 +69,25 @@ export const LegalModals: React.FC<LegalModalsProps> = ({ activeModal, onClose }
           {activeModal === 'terms' && (
             <>
               <p>
-                <strong>Last Updated: October 2026</strong>
+                <strong>Last Updated: December 2026</strong>
               </p>
               <h3 className="text-base font-bold text-slate-900 dark:text-white mt-4">
                 1. Acceptance of Terms
               </h3>
               <p>
-                By accessing or using ClipFetch, you agree to comply with and be bound by these Terms of Service. If you do not agree, do not use the application.
+                By accessing or using ClipFatch, you agree to comply with and be bound by these Terms of Service. If you do not agree, do not use the application.
               </p>
               <h3 className="text-base font-bold text-slate-900 dark:text-white mt-4">
                 2. Permitted Use and Authorization
               </h3>
               <p>
-                ClipFetch is intended solely for personal, non-commercial use with publicly accessible videos that you have legal rights or explicit permission to download. You may not use ClipFetch to download copyrighted media without authorization from the copyright owner.
+                ClipFatch is intended solely for personal, non-commercial use with publicly accessible videos that you have legal rights or explicit permission to download. You may not use ClipFatch to download copyrighted media without authorization from the copyright owner.
               </p>
               <h3 className="text-base font-bold text-slate-900 dark:text-white mt-4">
                 3. Technical Limitations and Disclaimers
               </h3>
               <p>
-                ClipFetch does not guarantee 100% video retrieval uptime. Platform API changes, private account settings, or regional restrictions may cause video fetching to be unavailable.
+                ClipFatch does not guarantee 100% video retrieval uptime. Platform API changes, private account settings, or regional restrictions may cause video fetching to be unavailable.
               </p>
             </>
           )}
@@ -95,10 +95,10 @@ export const LegalModals: React.FC<LegalModalsProps> = ({ activeModal, onClose }
           {activeModal === 'copyright' && (
             <>
               <p>
-                <strong>Digital Millennium Copyright Act (DMCA) & Takedown Policy</strong>
+                <strong>Digital Millennium Copyright Act (DMCA) &amp; Takedown Policy</strong>
               </p>
               <p>
-                ClipFetch respects the intellectual property rights of creators and content owners. ClipFetch does not host or store any video files on its servers. All media streamed through the service is fetched directly from the third-party platforms.
+                ClipFatch respects the intellectual property rights of creators and content owners. ClipFatch does not host or store any video files on its servers. All media streamed through the service is fetched directly from the third-party platforms.
               </p>
               <h3 className="text-base font-bold text-slate-900 dark:text-white mt-4">
                 Filing a Takedown Request
@@ -114,7 +114,7 @@ export const LegalModals: React.FC<LegalModalsProps> = ({ activeModal, onClose }
                 <li>A statement made under penalty of perjury that the information is accurate.</li>
               </ul>
               <p className="mt-3">
-                Send DMCA takedown requests to: <strong>dmca@clipfetch.app</strong>
+                Send DMCA takedown requests to: <strong>dmca@clipfatch.com</strong>
               </p>
             </>
           )}

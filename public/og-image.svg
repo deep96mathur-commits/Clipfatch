@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a" />
+      <stop offset="50%" stop-color="#1e1b4b" />
+      <stop offset="100%" stop-color="#0f172a" />
+    </linearGradient>
+    <linearGradient id="brandGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38bdf8" />
+      <stop offset="50%" stop-color="#60a5fa" />
+      <stop offset="100%" stop-color="#a855f7" />
+    </linearGradient>
+    <linearGradient id="iconGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2563eb" />
+      <stop offset="100%" stop-color="#7c3aed" />
+    </linearGradient>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1200" height="630" fill="url(#bg)" />
+
+  <!-- Subtle glow circles -->
+  <circle cx="200" cy="150" r="280" fill="#3b82f6" opacity="0.12" />
+  <circle cx="1000" cy="450" r="320" fill="#8b5cf6" opacity="0.15" />
+
+  <!-- Logo Icon & Brand -->
+  <g transform="translate(100, 100)">
+    <rect width="72" height="72" rx="20" fill="url(#iconGrad)" />
+    <polygon points="28,22 54,36 28,50" fill="#ffffff" />
+    <text x="96" y="52" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="44" font-weight="800" fill="#ffffff">Clip<tspan fill="#38bdf8">Fatch</tspan></text>
+  </g>
+
+  <!-- Headline -->
+  <text x="100" y="270" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="56" font-weight="800" fill="#ffffff">
+    Facebook, Instagram &amp; X
+  </text>
+  <text x="100" y="340" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="56" font-weight="800" fill="url(#brandGrad)">
+    Video Downloader &amp; MP3 Converter
+  </text>
+
+  <!-- Tagline / Subtitle -->
+  <text x="100" y="415" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="24" font-weight="400" fill="#94a3b8">
+    Save public reels, watch videos, and clips in 1080p Full HD MP4 or extract 320 kbps MP3 audio.
+  </text>
+
+  <!-- Feature badges -->
+  <g transform="translate(100, 480)">
+    <!-- Badge 1: Facebook -->
+    <rect x="0" y="0" width="180" height="52" rx="26" fill="#1e293b" stroke="#334155" stroke-width="2" />
+    <circle cx="28" cy="26" r="14" fill="#1877F2" />
+    <text x="24" y="31" font-family="sans-serif" font-size="16" font-weight="bold" fill="#ffffff">f</text>
+    <text x="52" y="33" font-family="sans-serif" font-size="18" font-weight="600" fill="#f8fafc">Facebook</text>
+
+    <!-- Badge 2: Instagram -->
+    <rect x="200" y="0" width="190" height="52" rx="26" fill="#1e293b" stroke="#334155" stroke-width="2" />
+    <circle cx="228" cy="26" r="14" fill="#E1306C" />
+    <text x="221" y="31" font-family="sans-serif" font-size="14" font-weight="bold" fill="#ffffff">ig</text>
+    <text x="252" y="33" font-family="sans-serif" font-size="18" font-weight="600" fill="#f8fafc">Instagram</text>
+
+    <!-- Badge 3: X (Twitter) -->
+    <rect x="410" y="0" width="150" height="52" rx="26" fill="#1e293b" stroke="#334155" stroke-width="2" />
+    <circle cx="438" cy="26" r="14" fill="#000000" />
+    <text x="432" y="32" font-family="sans-serif" font-size="16" font-weight="bold" fill="#ffffff">𝕏</text>
+    <text x="462" y="33" font-family="sans-serif" font-size="18" font-weight="600" fill="#f8fafc">X Video</text>
+
+    <!-- Badge 4: 1080p Full HD -->
+    <rect x="580" y="0" width="170" height="52" rx="26" fill="#1e293b" stroke="#3b82f6" stroke-width="2" />
+    <text x="604" y="33" font-family="sans-serif" font-size="18" font-weight="700" fill="#38bdf8">1080p Full HD</text>
+
+    <!-- Badge 5: 320 kbps MP3 -->
+    <rect x="770" y="0" width="170" height="52" rx="26" fill="#1e293b" stroke="#8b5cf6" stroke-width="2" />
+    <text x="792" y="33" font-family="sans-serif" font-size="18" font-weight="700" fill="#c084fc">320 kbps MP3</text>
+  </g>
+
+  <!-- URL watermark -->
+  <text x="1100" y="580" text-anchor="end" font-family="sans-serif" font-size="20" font-weight="600" fill="#64748b">
+    clipfatch.com
+  </text>
+</svg>

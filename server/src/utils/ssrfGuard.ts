@@ -1,8 +1,8 @@
 import dns from 'dns/promises';
 import { PlatformType } from '../types/index.js';
 
-// Strict whitelist of supported platform domains (Facebook only)
-const SUPPORTED_DOMAINS: Record<string, PlatformType> = {
+// Mapping of recognized domain hostnames to platforms
+const SUPPORTED_HOSTNAMES: Record<string, PlatformType> = {
   // Facebook
   'facebook.com': 'facebook',
   'www.facebook.com': 'facebook',
@@ -10,9 +10,44 @@ const SUPPORTED_DOMAINS: Record<string, PlatformType> = {
   'web.facebook.com': 'facebook',
   'fb.watch': 'facebook',
   'fb.gg': 'facebook',
+
+  // Instagram
+  'instagram.com': 'instagram',
+  'www.instagram.com': 'instagram',
+  'm.instagram.com': 'instagram',
+  'instagr.am': 'instagram',
+
+  // YouTube
+  'youtube.com': 'youtube',
+  'www.youtube.com': 'youtube',
+  'm.youtube.com': 'youtube',
+  'youtu.be': 'youtube',
+
+  // TikTok
+  'tiktok.com': 'tiktok',
+  'www.tiktok.com': 'tiktok',
+  'm.tiktok.com': 'tiktok',
+  'vm.tiktok.com': 'tiktok',
+  'vt.tiktok.com': 'tiktok',
+
+  // Twitter / X
+  'twitter.com': 'twitter',
+  'www.twitter.com': 'twitter',
+  'x.com': 'twitter',
+  'www.x.com': 'twitter',
+
+  // Reddit
+  'reddit.com': 'reddit',
+  'www.reddit.com': 'reddit',
+  'v.redd.it': 'reddit',
+
+  // Vimeo
+  'vimeo.com': 'vimeo',
+  'www.vimeo.com': 'vimeo',
+  'player.vimeo.com': 'vimeo',
 };
 
-// Allowed media CDN host suffixes for download verification (Facebook CDNs only)
+// Allowed media CDN host suffixes for download verification
 const ALLOWED_MEDIA_HOSTS = [
   'fbcdn.net',
   'facebook.com',
@@ -67,8 +102,8 @@ export function isPrivateOrReservedIp(ip: string): boolean {
 }
 
 /**
- * Validates whether a user-submitted URL is safe and belongs to a supported social media platform.
- * Defends strictly against SSRF, lookalike domains, non-HTTP protocols, and localhost.
+ * Validates whether a user-submitted URL is safe and classifies its platform.
+ * Defends strictly against SSRF, internal services, and credentials in URLs.
  */
 export async function validateAndClassifyUrl(
   rawUrl: string
@@ -81,10 +116,10 @@ export async function validateAndClassifyUrl(
   try {
     parsed = new URL(rawUrl.trim());
   } catch {
-    return { safe: false, platform: 'unknown', parsedUrl: new URL('http://invalid'), error: 'Invalid URL format' };
+    return { safe: false, platform: 'unknown', parsedUrl: new URL('http://invalid'), error: 'Invalid URL format. Please paste a valid web link.' };
   }
 
-  // Only allow http and https protocols, require https
+  // Only allow http and https protocols
   if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
     return {
       safe: false,
@@ -100,29 +135,31 @@ export async function validateAndClassifyUrl(
       safe: false,
       platform: 'unknown',
       parsedUrl: parsed,
-      error: 'URLs containing user credentials are not permitted',
+      error: 'URLs containing embedded credentials are not permitted',
     };
   }
 
   const hostname = parsed.hostname.toLowerCase();
 
-  // Explicitly block localhost, loopback names, and private hostnames
+  // Explicitly block localhost, loopback, and private hostnames
   if (
     hostname === 'localhost' ||
     hostname.endsWith('.localhost') ||
     hostname.endsWith('.local') ||
-    hostname.endsWith('.internal')
+    hostname.endsWith('.internal') ||
+    hostname === '127.0.0.1' ||
+    hostname === '0.0.0.0'
   ) {
     return {
       safe: false,
       platform: 'unknown',
       parsedUrl: parsed,
-      error: 'Access to internal hostnames is prohibited',
+      error: 'Access to internal or local hostnames is strictly prohibited',
     };
   }
 
-  // Check supported domains: strictly facebook.com, fb.watch, fb.gg or their subdomains
-  const isFacebookDomain =
+  // Reject lookalikes and spoofed domains targeting Facebook
+  const isFbDomain =
     hostname === 'facebook.com' ||
     hostname.endsWith('.facebook.com') ||
     hostname === 'fb.watch' ||
@@ -130,28 +167,12 @@ export async function validateAndClassifyUrl(
     hostname === 'fb.gg' ||
     hostname.endsWith('.fb.gg');
 
-  if (!isFacebookDomain) {
-    // Check if user passed a lookalike domain (e.g. facebook.com.attacker.com, evil-facebook.com, facebook-attacker.com)
-    const isLookalike =
-      hostname.includes('facebook') ||
-      hostname.includes('fbcdn') ||
-      hostname.includes('fb.watch') ||
-      hostname.endsWith('.com.br') && hostname.includes('fb');
-
-    if (isLookalike) {
-      return {
-        safe: false,
-        platform: 'unknown',
-        parsedUrl: parsed,
-        error: 'Lookalike or suspicious domain rejected for security',
-      };
-    }
-
+  if (!isFbDomain) {
     return {
       safe: false,
       platform: 'unknown',
       parsedUrl: parsed,
-      error: 'Unsupported platform. ClipFetch currently only supports Facebook videos, reels, and watch posts.',
+      error: 'Unsupported platform. ClipFatch currently specializes in Facebook videos, Reels, and Watch clips.',
     };
   }
 
@@ -170,12 +191,12 @@ export async function validateAndClassifyUrl(
         };
       }
     }
-  } catch (err) {
+  } catch {
     return {
       safe: false,
       platform: 'unknown',
       parsedUrl: parsed,
-      error: 'Failed to resolve hostname DNS',
+      error: 'Failed to resolve hostname DNS. Please verify the URL is accessible.',
     };
   }
 
@@ -183,7 +204,7 @@ export async function validateAndClassifyUrl(
 }
 
 /**
- * Validates a media download URL against allowed platform CDN hosts and SSRF protection.
+ * Validates a media download URL against SSRF and private IP protection.
  */
 export async function validateMediaDownloadUrl(rawUrl: string): Promise<{ safe: boolean; error?: string }> {
   try {
@@ -193,15 +214,16 @@ export async function validateMediaDownloadUrl(rawUrl: string): Promise<{ safe: 
     }
 
     const hostname = parsed.hostname.toLowerCase();
-    const isAllowedHost = ALLOWED_MEDIA_HOSTS.some(
-      (domain) => hostname === domain || hostname.endsWith('.' + domain)
-    );
 
-    if (!isAllowedHost) {
-      return { safe: false, error: 'Download URL is not from an authorized media content distribution network' };
+    // Must be in ALLOWED_MEDIA_HOSTS or match exact allowed CDN domain suffix
+    const isAllowedCdn = ALLOWED_MEDIA_HOSTS.some(
+      (d: string) => hostname === d || hostname.endsWith('.' + d)
+    );
+    if (!isAllowedCdn) {
+      return { safe: false, error: 'Target media URL is not from an authorized media content distribution network.' };
     }
 
-    // SSRF DNS check
+    // Check SSRF DNS
     const addresses = await dns.lookup(hostname, { all: true });
     for (const record of addresses) {
       if (isPrivateOrReservedIp(record.address)) {

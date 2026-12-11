@@ -1,45 +1,65 @@
 import React, { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 
-interface FaqItem {
+export interface FaqItem {
   question: string;
   answer: string;
 }
 
-const FAQS: FaqItem[] = [
+export const MAIN_FAQS: FaqItem[] = [
   {
-    question: 'Is ClipFetch free to use?',
+    question: 'Is ClipFatch completely free to use?',
     answer:
-      'Yes, ClipFetch is completely free to use. You can retrieve public video details and download available formats without any subscription fees, user accounts, or hidden charges.',
+      'Yes, ClipFatch is 100% free with no hidden charges, premium subscriptions, or user account registrations. You can analyze public video links, watch streams in-browser, and download HD MP4 or MP3 audio whenever you need.',
   },
   {
-    question: 'Which content is supported?',
+    question: 'How do I download Facebook Reels and Watch videos in 1080p Full HD?',
     answer:
-      'ClipFetch supports all public Facebook video content, including Facebook Reels, Facebook Watch episodes, Page timeline videos, and fb.watch short links. Only public videos are supported.',
+      'When a Facebook Reel or Watch video is uploaded in 1080p, ClipFatch automatically detects the high-definition stream. Simply paste the link, wait a moment for the format inspection to finish, and choose the 1080p Full HD MP4 download option.',
   },
   {
-    question: 'Do I need to create an account?',
+    question: 'Can I download Instagram Reels without watermarks?',
     answer:
-      'No. ClipFetch is an instant utility. You never have to create an account, log in with Facebook, or provide any personal details.',
+      'Yes. ClipFatch pulls the original clean MP4 video stream directly from public Instagram CDN servers, so the downloaded file contains no added watermarks, logos, or overlay bars.',
   },
   {
-    question: 'What video qualities can I download?',
+    question: 'Does ClipFatch support X (Twitter) video and GIF downloads?',
     answer:
-      'Available qualities depend on the original upload on Facebook. We provide MP4 options up to 1080p Full HD, 720p HD, and 480p SD, as well as MP3 audio extraction.',
+      'Yes! ClipFatch fully supports public X (formerly Twitter) tweets containing videos or animated GIFs. We automatically parse the multi-bitrate HLS playlist and provide the highest quality 1080p or 720p MP4 file as well as MP3 audio extraction.',
   },
   {
-    question: 'Can I download private Facebook videos or private groups?',
+    question: 'What is the difference between 320 kbps and 128 kbps MP3 audio?',
     answer:
-      'No. ClipFetch respects creator privacy and Meta access controls. We do not bypass login requirements, private Facebook profiles, closed Facebook groups, or restricted posts.',
+      '320 kbps is the highest bitrate supported by the MP3 standard, providing studio-grade acoustic depth and dynamic range (ideal for music, DJ sets, and concerts). 128 kbps is standard quality with great clarity and approximately one-third the file size (ideal for podcasts, lectures, and quick sharing).',
   },
   {
-    question: 'Is it legal to download Facebook videos?',
+    question: 'How do I save downloaded videos to my iPhone or iPad camera roll?',
     answer:
-      'You should only download Facebook videos that you own, have explicit authorization to download, or that are released under an open public license.',
+      'On iOS Safari, tap Download on your chosen quality. Safari will show a download progress icon in the address bar. Once complete, tap the Downloads list, open the video, tap the iOS Share icon at the bottom left, and tap "Save Video" to place it straight into your Photos library.',
+  },
+  {
+    question: 'Why do other tools produce videos without sound, and how does ClipFatch fix it?',
+    answer:
+      'Modern platforms (including Facebook, Instagram, and YouTube) store 1080p video and audio tracks as separate streams. Basic downloaders only grab the video track, resulting in silent media. ClipFatch runs high-speed FFmpeg remuxing on the backend, combining the HD video stream and AAC audio track into a single synchronized MP4 container.',
+  },
+  {
+    question: 'Can I download private videos or content from private accounts?',
+    answer:
+      'No. ClipFatch strictly respects creator privacy, user permissions, and platform security rules. We do not bypass logins, private account walls, or restricted groups. Only publicly accessible media can be analyzed.',
   },
 ];
 
-export const FaqSection: React.FC = () => {
+interface FaqSectionProps {
+  faqs?: FaqItem[];
+  title?: string;
+  subtitle?: string;
+}
+
+export const FaqSection: React.FC<FaqSectionProps> = ({
+  faqs = MAIN_FAQS,
+  title = 'Frequently Asked Questions',
+  subtitle = 'Everything you need to know about video downloading, formats, and supported platforms.',
+}) => {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
 
   const toggleFaq = (index: number) => {
@@ -47,22 +67,22 @@ export const FaqSection: React.FC = () => {
   };
 
   return (
-    <section id="faq" className="py-16 sm:py-24 bg-slate-100/60 dark:bg-slate-900/50 transition-colors">
+    <section id="faq" className="py-16 sm:py-20 bg-slate-100/60 dark:bg-slate-900/50 transition-colors">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-12">
-          <div className="inline-flex items-center px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-950/60 border border-blue-200/80 dark:border-blue-800 text-blue-700 dark:text-blue-300 text-xs font-semibold uppercase tracking-wider mb-4">
-            FAQ
+          <div className="text-xs font-semibold text-blue-600 dark:text-blue-400 uppercase tracking-wider mb-2">
+            Clear Answers
           </div>
-          <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight mb-4">
-            Frequently Asked Questions
+          <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight mb-3">
+            {title}
           </h2>
           <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400">
-            Have questions about ClipFetch? Find quick answers to common questions below.
+            {subtitle}
           </p>
         </div>
 
-        <div className="space-y-3.5">
-          {FAQS.map((faq, idx) => {
+        <div className="space-y-3">
+          {faqs.map((faq, idx) => {
             const isOpen = openIndex === idx;
             return (
               <div

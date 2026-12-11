@@ -5,34 +5,28 @@ import { AppError } from '../middleware/errorHandler.js';
 
 interface CacheEntry {
   data: VideoInfoResult;
-  expiresAt: number;
+  cachedAt: number;
+  ttl: number;
 }
 
-// In-memory TTL cache for video metadata (5-minute TTL, max 100 entries)
-const CACHE_TTL_MS = 5 * 60 * 1000;
-const MAX_CACHE_SIZE = 100;
 const videoInfoCache = new Map<string, CacheEntry>();
 
-export function getCachedVideoInfo(rawUrl: string): VideoInfoResult | null {
-  const key = rawUrl.trim();
-  const entry = videoInfoCache.get(key);
+export function getCachedVideoInfo(url: string): VideoInfoResult | null {
+  const entry = videoInfoCache.get(url);
   if (!entry) return null;
-  if (Date.now() > entry.expiresAt) {
-    videoInfoCache.delete(key);
+  if (Date.now() - entry.cachedAt > entry.ttl) {
+    videoInfoCache.delete(url);
     return null;
   }
+  // Deep clone for isolation
   return JSON.parse(JSON.stringify(entry.data));
 }
 
-export function setCachedVideoInfo(rawUrl: string, data: VideoInfoResult, ttlMs = CACHE_TTL_MS): void {
-  const key = rawUrl.trim();
-  if (videoInfoCache.size >= MAX_CACHE_SIZE) {
-    const firstKey = videoInfoCache.keys().next().value;
-    if (firstKey) videoInfoCache.delete(firstKey);
-  }
-  videoInfoCache.set(key, {
+export function setCachedVideoInfo(url: string, data: VideoInfoResult, ttlMs: number = 10 * 60 * 1000): void {
+  videoInfoCache.set(url, {
     data: JSON.parse(JSON.stringify(data)),
-    expiresAt: Date.now() + ttlMs,
+    cachedAt: Date.now(),
+    ttl: ttlMs,
   });
 }
 
@@ -41,13 +35,12 @@ export function clearVideoInfoCache(): void {
 }
 
 export async function processVideoInfo(rawUrl: string): Promise<VideoInfoResult> {
-  const cleanUrl = rawUrl.trim();
-  const cached = getCachedVideoInfo(cleanUrl);
+  const cached = getCachedVideoInfo(rawUrl);
   if (cached) {
     return cached;
   }
 
-  const validation = await validateAndClassifyUrl(cleanUrl);
+  const validation = await validateAndClassifyUrl(rawUrl);
 
   if (!validation.safe) {
     throw new AppError(
@@ -58,24 +51,16 @@ export async function processVideoInfo(rawUrl: string): Promise<VideoInfoResult>
   }
 
   const adapter = adapterRegistry.getAdapter(validation.parsedUrl);
-  if (!adapter) {
-    throw new AppError(
-      `No adapter registered for platform: ${validation.platform}`,
-      400,
-      'UNSUPPORTED_PLATFORM'
-    );
-  }
 
   try {
-    const info = await adapter.getVideoInfo(cleanUrl, validation.parsedUrl);
+    const info = await adapter.getVideoInfo(rawUrl, validation.parsedUrl);
     if (info && info.title && info.title.length > 190) {
       info.title = info.title.slice(0, 187) + '...';
     }
-    if (info) {
-      setCachedVideoInfo(cleanUrl, info);
-    }
+    setCachedVideoInfo(rawUrl, info);
     return info;
   } catch (err) {
+    console.error('[VideoService] extraction error:', (err as Error).message);
     throw new AppError(
       'Unable to retrieve video information. The video may be private, deleted, or require login.',
       422,
@@ -83,4 +68,3 @@ export async function processVideoInfo(rawUrl: string): Promise<VideoInfoResult>
     );
   }
 }
-

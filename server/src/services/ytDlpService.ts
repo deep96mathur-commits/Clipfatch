@@ -5,6 +5,7 @@ import path from 'path';
 import { VideoFormat } from '../types/index.js';
 import { deduplicateAndSortVideoFormats } from '../utils/formatNormalizer.js';
 import { probeMediaFile, MediaProbeResult, getFfmpegBinary } from '../utils/mediaProbe.js';
+import { AppError } from '../middleware/errorHandler.js';
 
 const execFileAsync = promisify(execFile);
 
@@ -129,37 +130,56 @@ export function runLoggedProcess(
 }
 
 export class YtDlpService {
-  private static binaryPath: string | null = null;
+  private static findCommandInPath(command: string): string | null {
+    const pathEnv = process.env.PATH || '';
+    for (const dir of pathEnv.split(path.delimiter)) {
+      if (!dir) continue;
+      const fullPath = path.join(dir, command);
+      try {
+        if (fs.existsSync(fullPath) && fs.statSync(fullPath).isFile()) {
+          return fullPath;
+        }
+      } catch {}
+    }
+    return null;
+  }
 
   /**
    * Discovers the best available yt-dlp binary path.
+   * Order: process.env.YTDLP_PATH, bin/yt-dlp, /usr/local/bin/yt-dlp, then "yt-dlp".
    */
   public static getBinaryPath(): string {
-    if (this.binaryPath) return this.binaryPath;
-
     const candidates = [
-      '/usr/local/bin/yt-dlp',
-      '/app/applet/bin/yt-dlp',
+      process.env.YTDLP_PATH,
       path.resolve(process.cwd(), 'bin/yt-dlp'),
+      '/usr/local/bin/yt-dlp',
       'yt-dlp',
     ];
 
     for (const cand of candidates) {
-      if (cand.startsWith('/') || cand.startsWith('.')) {
-        if (fs.existsSync(cand)) {
-          try {
-            fs.chmodSync(cand, 0o755);
-          } catch {}
-          this.binaryPath = cand;
+      if (!cand) continue;
+      if (cand.includes('/') || cand.includes('\\') || cand.startsWith('.')) {
+        try {
+          if (fs.existsSync(cand) && fs.statSync(cand).isFile()) {
+            try {
+              fs.chmodSync(cand, 0o755);
+            } catch {}
+            return cand;
+          }
+        } catch {}
+      } else {
+        const resolved = this.findCommandInPath(cand);
+        if (resolved) {
           return cand;
         }
-      } else {
-        this.binaryPath = cand;
-        return cand;
       }
     }
 
-    return 'yt-dlp';
+    throw new AppError(
+      'yt-dlp binary is missing. Checked YTDLP_PATH, bin/yt-dlp, /usr/local/bin/yt-dlp, and system PATH. Please run "node scripts/get-ytdlp.mjs" to install it.',
+      502,
+      'YTDLP_MISSING'
+    );
   }
 
   /**
@@ -167,7 +187,13 @@ export class YtDlpService {
    */
   public static async isAvailable(): Promise<boolean> {
     return new Promise((resolve) => {
-      const binary = this.getBinaryPath();
+      let binary: string;
+      try {
+        binary = this.getBinaryPath();
+      } catch {
+        resolve(false);
+        return;
+      }
       const proc = spawn(binary, ['--version']);
       proc.on('error', () => resolve(false));
       proc.on('close', (code) => resolve(code === 0));
@@ -181,9 +207,8 @@ export class YtDlpService {
     const common: string[] = [];
 
     // Provide node runtime for YouTube JS challenges if available
-    const nodePath = '/usr/local/bin/node';
-    if (fs.existsSync(nodePath)) {
-      common.push('--js-runtimes', `node:${nodePath}`);
+    if (process.execPath && fs.existsSync(process.execPath)) {
+      common.push('--js-runtimes', `node:${process.execPath}`);
     }
 
     // Cookie file support
@@ -208,7 +233,12 @@ export class YtDlpService {
    * Extracts structured video metadata and format variants from a URL using yt-dlp.
    */
   public static async extractInfo(url: string, timeoutMs = 15000): Promise<YtDlpExtractionResult | null> {
-    const binary = this.getBinaryPath();
+    let binary: string;
+    try {
+      binary = this.getBinaryPath();
+    } catch {
+      return null;
+    }
 
     return new Promise((resolve) => {
       const args = [
@@ -378,17 +408,21 @@ export class YtDlpService {
     const fLower = (formatId || '').toLowerCase();
     let formatSelector: string;
 
-    if (fLower.includes('480') || fLower.includes('sd') || fLower === 'standard' || fLower.includes('standard_quality')) {
+    const explicitHeightMatch = fLower.match(/(\d{3,4})p?/);
+    const parsedHeight = explicitHeightMatch ? parseInt(explicitHeightMatch[1], 10) : 0;
+
+    if (parsedHeight >= 144) {
+      formatSelector = `bestvideo[height<=${parsedHeight}]+bestaudio/best[height<=${parsedHeight}]/bestvideo+bestaudio/best`;
+    } else if (fLower.includes('1080') || fLower.includes('fhd')) {
+      formatSelector = 'bestvideo[height<=1080]+bestaudio/best[height<=1080]/bestvideo+bestaudio/best';
+    } else if (fLower.includes('720') || fLower.includes('hd') || fLower === 'high') {
+      formatSelector = 'bestvideo[height<=720]+bestaudio/best[height<=720]/bestvideo+bestaudio/best';
+    } else if (fLower.includes('480') || fLower.includes('sd') || fLower === 'standard') {
       formatSelector = 'bestvideo[height<=480]+bestaudio/best[height<=480]/bestvideo+bestaudio/best';
+    } else if (fLower.includes('360')) {
+      formatSelector = 'bestvideo[height<=360]+bestaudio/best[height<=360]/bestvideo+bestaudio/best';
     } else {
-      const explicitHeightMatch = fLower.match(/(\d{3,4})p?/);
-      const parsedHeight = explicitHeightMatch ? parseInt(explicitHeightMatch[1], 10) : 0;
-      if (parsedHeight >= 144 && parsedHeight < 720) {
-        formatSelector = `bestvideo[height<=${parsedHeight}]+bestaudio/best[height<=${parsedHeight}]/bestvideo+bestaudio/best`;
-      } else {
-        // High Quality default: Highest available quality capped at 720p (must come only 720p, no upscaling)
-        formatSelector = 'bestvideo[height<=720]+bestaudio/best[height<=720]/bestvideo+bestaudio/best';
-      }
+      formatSelector = 'bestvideo+bestaudio/best';
     }
 
     const args = [
@@ -402,7 +436,11 @@ export class YtDlpService {
       '--no-warnings',
       '--no-check-certificates',
       '--socket-timeout',
-      '15',
+      '6',
+      '--retries',
+      '1',
+      '--fragment-retries',
+      '1',
       '--concurrent-fragments',
       '5',
       ...this.getCommonArgs(),
@@ -432,8 +470,10 @@ export class YtDlpService {
 
     onStageChange?.('preparing');
 
-    return new Promise(async (resolve) => {
+    return new Promise((resolve, reject) => {
       const proc = spawn(binary, args);
+      let stderrOutput = '';
+      let settled = false;
 
       proc.stdout?.on('data', (chunk) => {
         const text = chunk.toString();
@@ -446,6 +486,7 @@ export class YtDlpService {
 
       proc.stderr?.on('data', (chunk) => {
         const text = chunk.toString();
+        stderrOutput += text;
         if (text.includes('[download]')) {
           onStageChange?.('downloading');
         } else if (text.includes('[Merger]') || text.includes('ffmpeg') || text.includes('Merging')) {
@@ -454,14 +495,24 @@ export class YtDlpService {
       });
 
       const timer = setTimeout(() => {
+        if (settled) return;
+        settled = true;
         try {
           proc.kill('SIGKILL');
         } catch {}
         cleanup();
-        resolve(null);
-      }, 75000);
+        const snippet = stderrOutput.trim().split('\n').slice(-5).join(' | ');
+        reject(
+          new AppError(
+            snippet ? `Video download timed out: ${snippet}` : 'Video download timed out while fetching from source.',
+            502,
+            'VIDEO_DOWNLOAD_TIMEOUT'
+          )
+        );
+      }, 15000);
 
-      proc.on('close', async (_code) => {
+      proc.on('close', async (code) => {
+        if (settled) return;
         clearTimeout(timer);
 
         // Find created file, filtering out intermediate or unmerged artifacts (.part, .ytdl, etc.)
@@ -518,7 +569,20 @@ export class YtDlpService {
 
         if (!createdFile || !fs.existsSync(createdFile)) {
           cleanup();
-          resolve(null);
+          settled = true;
+          const errLines = stderrOutput
+            .trim()
+            .split('\n')
+            .filter((l) => l.trim().length > 0)
+            .slice(-6)
+            .join(' | ');
+          reject(
+            new AppError(
+              errLines || `Video download failed (exit code ${code ?? 'unknown'}).`,
+              502,
+              'VIDEO_DOWNLOAD_FAILED'
+            )
+          );
           return;
         }
 
@@ -669,17 +733,20 @@ export class YtDlpService {
         // Must be valid media with video stream, non-zero size, and audio if required
         if (!probe.isValid || !probe.hasVideo || (probe.size || 0) === 0) {
           cleanup();
-          resolve(null);
+          settled = true;
+          reject(new AppError('Downloaded video file is invalid or contains no video stream.', 502, 'VIDEO_INVALID'));
           return;
         }
 
         if (requireAudio && !probe.hasAudio) {
           console.error('[Audio Merger] Download rejected: final output has no audio stream and audio was required.');
           cleanup();
-          resolve(null);
+          settled = true;
+          reject(new AppError('Downloaded video has no audio stream.', 502, 'VIDEO_NO_AUDIO'));
           return;
         }
 
+        settled = true;
         resolve({
           filePath: createdFile,
           probe,
@@ -687,10 +754,12 @@ export class YtDlpService {
         });
       });
 
-      proc.on('error', () => {
+      proc.on('error', (err) => {
+        if (settled) return;
+        settled = true;
         clearTimeout(timer);
         cleanup();
-        resolve(null);
+        reject(new AppError(`Failed to execute yt-dlp: ${err.message}`, 502, 'YTDLP_EXEC_ERROR'));
       });
     });
   }
@@ -740,6 +809,8 @@ export class YtDlpService {
       }
     })();
 
+    const ffmpegBin = getFfmpegBinary();
+
     if (isDirectMedia) {
       const directFfmpegArgs = [
         '-y',
@@ -757,7 +828,7 @@ export class YtDlpService {
         outputMp3,
       ];
 
-      const resDirect = await runLoggedProcess('ffmpeg', '/usr/bin/ffmpeg', directFfmpegArgs, 45000);
+      const resDirect = await runLoggedProcess('ffmpeg', ffmpegBin, directFfmpegArgs, 45000);
       if (resDirect.code === 0 && fs.existsSync(outputMp3)) {
         const stat = fs.statSync(outputMp3);
         if (stat.size > 0) {
@@ -784,7 +855,7 @@ export class YtDlpService {
       url,
     ];
 
-    await runLoggedProcess('yt-dlp', binary, dlArgs, 50000);
+    const resDl = await runLoggedProcess('yt-dlp', binary, dlArgs, 50000);
 
     const matched = fs.readdirSync(outputDir).filter((f) => f.startsWith(`${uniqueId}_raw`));
     if (matched.length > 0) {
@@ -793,6 +864,7 @@ export class YtDlpService {
     }
 
     // Stage 2: Convert to MP3 using FFmpeg with explicit libmp3lame and -b:a ${targetBitrate}k
+    let resFfmpeg: LoggedProcessResult | null = null;
     const inputTarget = rawAudioFile || (isDirectMedia ? url : null);
     if (inputTarget) {
       const ffmpegArgs = [
@@ -811,7 +883,7 @@ export class YtDlpService {
         outputMp3,
       ];
 
-      const resFfmpeg = await runLoggedProcess('ffmpeg', '/usr/bin/ffmpeg', ffmpegArgs, 45000);
+      resFfmpeg = await runLoggedProcess('ffmpeg', ffmpegBin, ffmpegArgs, 45000);
       if (resFfmpeg.code === 0 && fs.existsSync(outputMp3)) {
         const stat = fs.statSync(outputMp3);
         if (stat.size > 0) {
@@ -836,7 +908,7 @@ export class YtDlpService {
       '--audio-quality',
       `${targetBitrate}K`,
       '--ffmpeg-location',
-      '/usr/bin/ffmpeg',
+      ffmpegBin,
       '--no-playlist',
       '--no-warnings',
       '--no-check-certificates',
@@ -863,6 +935,11 @@ export class YtDlpService {
     }
 
     cleanup();
-    return null;
+    const errorReason =
+      resYtdlp.last20StderrLines ||
+      resFfmpeg?.last20StderrLines ||
+      resDl.last20StderrLines ||
+      'Unable to extract and convert MP3 audio from the source URL.';
+    throw new AppError(errorReason, 502, 'AUDIO_EXTRACTION_FAILED');
   }
 }

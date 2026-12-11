@@ -1,7 +1,9 @@
 import { execFile } from 'child_process';
 import { promisify } from 'util';
 import fs from 'fs';
+import { createRequire } from 'module';
 
+const require = createRequire(import.meta.url);
 const execFileAsync = promisify(execFile);
 
 /**
@@ -28,23 +30,33 @@ export function getFfprobeBinary(): string {
 
 /**
  * Dynamically resolves the best available ffmpeg binary path.
+ * Checks FFMPEG_PATH, ffmpeg-static, /usr/bin/ffmpeg, then "ffmpeg".
  */
 export function getFfmpegBinary(): string {
+  let staticFfmpeg: string | null = null;
+  try {
+    const resolved = require('ffmpeg-static') as string | null;
+    if (typeof resolved === 'string' && resolved.length > 0) {
+      staticFfmpeg = resolved;
+    }
+  } catch {}
+
   const candidates = [
     process.env.FFMPEG_PATH,
+    staticFfmpeg,
     '/usr/bin/ffmpeg',
-    '/usr/local/bin/ffmpeg',
     'ffmpeg',
   ];
+
   for (const c of candidates) {
-    if (c) {
-      if (c.startsWith('/') || c.startsWith('.')) {
-        if (fs.existsSync(c)) return c;
-      } else {
-        return c;
-      }
+    if (!c) continue;
+    if (c.startsWith('/') || c.startsWith('.')) {
+      if (fs.existsSync(c)) return c;
+    } else {
+      return c;
     }
   }
+
   return 'ffmpeg';
 }
 

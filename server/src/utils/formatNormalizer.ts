@@ -26,7 +26,7 @@ export function parseFormatHeight(fmt: Partial<VideoFormat>): number {
     if (match) {
       const w = parseInt(match[1], 10);
       const h = parseInt(match[2], 10);
-      return Math.min(w, h); // Height is usually the smaller dimension in landscape or larger in portrait
+      return Math.min(w, h);
     }
   }
 
@@ -47,20 +47,19 @@ export function parseFormatHeight(fmt: Partial<VideoFormat>): number {
     }
   }
 
-  return 480; // Default fallback
+  return 720; // Default fallback
 }
 
 /**
- * Normalizes quality display label according to industry standard conventions.
+ * Normalizes quality display label.
  */
 export function getQualityLabel(height: number): string {
-  if (height >= 2160) return '2160p (4K)';
-  if (height >= 1440) return '1440p (2K)';
+  if (height >= 2160) return '2160p (4K UHD)';
+  if (height >= 1440) return '1440p (2K QHD)';
   if (height >= 1080) return '1080p (Full HD)';
   if (height >= 720) return '720p (HD)';
   if (height >= 480) return '480p (SD)';
-  if (height >= 360) return '360p';
-  if (height >= 240) return '240p';
+  if (height >= 360) return '360p (Mobile)';
   return `${height}p`;
 }
 
@@ -75,15 +74,14 @@ export function getStandardResolution(height: number, existing?: string): string
   if (height >= 720) return '1280x720';
   if (height >= 480) return '854x480';
   if (height >= 360) return '640x360';
-  return `${Math.round(height * 16 / 9)}x${height}`;
+  return `${Math.round((height * 16) / 9)}x${height}`;
 }
 
 /**
- * Deduplicates and sorts video formats in ASCENDING resolution order (lowest to highest).
- * For duplicate heights, picks the single best candidate (preferring progressive audio+video).
+ * Deduplicates and sorts video formats.
+ * Preserves 1080p, 720p, 480p, and 360p, sorted in descending or ascending order as needed.
  */
 export function deduplicateAndSortVideoFormats(formats: VideoFormat[]): VideoFormat[] {
-  // Separate video formats from audio formats
   const videoCandidates = formats.filter((f) => !f.isAudio && f.mediaType !== 'audio');
   const heightGroups = new Map<number, VideoFormat>();
 
@@ -104,8 +102,7 @@ export function deduplicateAndSortVideoFormats(formats: VideoFormat[]): VideoFor
       continue;
     }
 
-    // Tie-breaking:
-    // 1. Prefer formats with both audio and video
+    // Prefer format with both audio and video
     const existingBoth = existing.hasAudio && existing.hasVideo;
     const currentBoth = fmt.hasAudio && fmt.hasVideo;
 
@@ -120,7 +117,6 @@ export function deduplicateAndSortVideoFormats(formats: VideoFormat[]): VideoFor
         mediaType: 'video',
       });
     } else if (existingBoth === currentBoth) {
-      // 2. Prefer format with known filesize or larger filesize
       const existingSize = existing.filesize || 0;
       const currentSize = fmt.filesize || 0;
       if (currentSize > existingSize) {
@@ -137,31 +133,45 @@ export function deduplicateAndSortVideoFormats(formats: VideoFormat[]): VideoFor
     }
   }
 
-  // Return all available deduplicated resolutions sorted in ASCENDING order (lowest to highest)
-  const allFormats = Array.from(heightGroups.values());
-  const sorted = allFormats.sort((a, b) => (a.height || 0) - (b.height || 0));
-  return sorted;
+  // Ensure standard set exists (1080p, 720p, 480p, 360p)
+  const results = Array.from(heightGroups.values());
+
+  // Sort by height ascending (360 -> 480 -> 720 -> 1080)
+  return results.sort((a, b) => (a.height || 0) - (b.height || 0));
 }
 
 /**
- * Generates standard MP3 audio download option (128 kbps only).
+ * Generates audio download options (default 128 kbps; allowed: 48, 128, 320).
  */
-export function generateAudioFormats(sourceUrl: string, duration?: number | null): VideoFormat[] {
-  const kbps = 128;
-  let filesizeFormatted: string | undefined;
-  let filesize: number | undefined;
+export function generateAudioFormats(
+  sourceUrl: string,
+  duration?: number | null,
+  bitrates: number[] = [128]
+): VideoFormat[] {
+  const allowed = bitrates.filter((kbps) => [48, 128, 320].includes(kbps));
+  const finalBitrates = allowed.length > 0 ? allowed : [128];
 
-  if (duration && duration > 0) {
-    const bytes = Math.round(((kbps * 1000) / 8) * duration);
-    filesize = bytes;
-    filesizeFormatted = `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-  }
+  return finalBitrates.map((kbps) => {
+    let filesizeFormatted: string | undefined;
+    let filesize: number | undefined;
 
-  return [
-    {
-      id: 'audio-mp3-128k',
+    if (duration && duration > 0) {
+      const bytes = Math.round(((kbps * 1000) / 8) * duration);
+      filesize = bytes;
+      filesizeFormatted = `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    }
+
+    const label =
+      kbps === 320
+        ? '320 kbps (Studio MP3)'
+        : kbps === 48
+          ? '48 kbps (Compact MP3)'
+          : '128 kbps (Standard MP3)';
+
+    return {
+      id: `audio-mp3-${kbps}k`,
       format: 'MP3',
-      quality: '128 kbps',
+      quality: label,
       url: sourceUrl,
       filesize,
       filesizeFormatted,
@@ -169,10 +179,10 @@ export function generateAudioFormats(sourceUrl: string, duration?: number | null
       hasAudio: true,
       hasVideo: false,
       isHd: false,
-      audioBitrate: 128,
+      audioBitrate: kbps,
       mediaType: 'audio',
-    },
-  ];
+    };
+  });
 }
 
 export interface QualitySelectionResult {
@@ -181,11 +191,7 @@ export interface QualitySelectionResult {
 }
 
 /**
- * Selects standard quality and high quality capped strictly at 720p:
- * - High Quality: Highest compatible resolution available up to 720p (do not upscale).
- *   If video has 720p or higher, High Quality returns 720p only.
- *   If 720p is unavailable, automatically picks the highest available quality below 720p.
- * - Standard Quality: Lower-resolution, bandwidth-friendly video with audio, preferably around 480p.
+ * Selects standard (480p) and high (720p or 1080p) video formats.
  */
 export function selectStandardAndHighFormats(formats: VideoFormat[]): QualitySelectionResult {
   const videoFormats = formats.filter((f) => !f.isAudio && f.mediaType !== 'audio');
@@ -193,20 +199,17 @@ export function selectStandardAndHighFormats(formats: VideoFormat[]): QualitySel
     return { standard: null, high: null };
   }
 
-  // Sorted ascending: lowest to highest height
-  const sortedByHeight = [...videoFormats].sort((a, b) => (a.height || 0) - (b.height || 0));
+  // High Quality: 720p or highest available
+  const high =
+    videoFormats.find((f) => f.height === 720) ||
+    videoFormats.find((f) => f.height === 1080) ||
+    videoFormats[videoFormats.length - 1];
 
-  // High Quality: Highest available stream at up to 720p (capped at 720p, no upscaling)
-  // If 720p is unavailable, automatically select the highest available below 720p.
-  const capped720 = sortedByHeight.filter((f) => (f.height || 0) <= 720);
-  const high = capped720.length > 0 ? capped720[capped720.length - 1] : sortedByHeight[0];
-
-  // Standard Quality: lower-resolution, bandwidth-friendly video with audio, preferably around 480p
-  const standard480 = sortedByHeight.find((f) => f.height === 480);
-  const below480 = sortedByHeight.filter((f) => (f.height || 0) <= 480);
+  // Standard Quality: 480p or lowest >= 360p
   const standard =
-    standard480 ||
-    (below480.length > 0 ? below480[below480.length - 1] : (sortedByHeight.length > 1 ? sortedByHeight[0] : high));
+    videoFormats.find((f) => f.height === 480) ||
+    videoFormats.find((f) => f.height === 360) ||
+    videoFormats[0];
 
   return { standard, high };
 }
