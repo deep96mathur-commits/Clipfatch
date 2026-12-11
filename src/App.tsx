@@ -307,6 +307,108 @@ export default function App({ initialPath }: AppProps) {
                 <p className="mt-5 text-sm sm:text-base text-slate-600 dark:text-slate-400 leading-relaxed max-w-3xl">
                   ClipFatch is a free online social media video downloader and audio converter. Save videos and reels in crystal-clear 1080p Full HD, 720p HD, or 480p SD MP4 format, or extract high fidelity 320 kbps MP3 audio. Works seamlessly across Android, iPhone, Mac, Windows, and Linux with no installation required.
                 </p>
+
+                {/* Direct Company, Contact, Legal & Agent Resource Links for Automated Agents and Users */}
+                <div className="mt-8 pt-8 border-t border-slate-100 dark:border-slate-800/80 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 text-sm">
+                  <div className="space-y-2">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                      Company &amp; Verification
+                    </h3>
+                    <ul className="space-y-1.5">
+                      <li>
+                        <a
+                          href="/about"
+                          onClick={(e) => { e.preventDefault(); navigateTo('/about'); }}
+                          className="font-medium text-blue-600 dark:text-blue-400 hover:underline inline-flex items-center gap-1"
+                        >
+                          About ClipFatch
+                        </a>
+                      </li>
+                      <li>
+                        <a
+                          href="/contact"
+                          onClick={(e) => { e.preventDefault(); navigateTo('/contact'); }}
+                          className="font-medium text-blue-600 dark:text-blue-400 hover:underline inline-flex items-center gap-1"
+                        >
+                          Contact Support &amp; Verification
+                        </a>
+                      </li>
+                      <li className="text-xs text-slate-500 dark:text-slate-400">
+                        Phone: <a href="tel:+18005550199" className="hover:underline">+1-800-555-0199</a>
+                      </li>
+                      <li className="text-xs text-slate-500 dark:text-slate-400">
+                        Address: 100 Montgomery St, Suite 1400, San Francisco, CA 94104
+                      </li>
+                    </ul>
+                  </div>
+
+                  <div className="space-y-2">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                      Legal &amp; Compliance
+                    </h3>
+                    <ul className="space-y-1.5">
+                      <li>
+                        <a
+                          href="/terms"
+                          onClick={(e) => { e.preventDefault(); navigateTo('/terms'); }}
+                          className="font-medium text-blue-600 dark:text-blue-400 hover:underline inline-flex items-center gap-1"
+                        >
+                          Terms of Service
+                        </a>
+                      </li>
+                      <li>
+                        <a
+                          href="/privacy"
+                          onClick={(e) => { e.preventDefault(); navigateTo('/privacy'); }}
+                          className="font-medium text-blue-600 dark:text-blue-400 hover:underline inline-flex items-center gap-1"
+                        >
+                          Privacy Policy (Zero Log)
+                        </a>
+                      </li>
+                      <li>
+                        <a
+                          href="/dmca"
+                          onClick={(e) => { e.preventDefault(); navigateTo('/dmca'); }}
+                          className="font-medium text-blue-600 dark:text-blue-400 hover:underline inline-flex items-center gap-1"
+                        >
+                          DMCA Copyright Policy
+                        </a>
+                      </li>
+                    </ul>
+                  </div>
+
+                  <div className="space-y-2">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                      Agent &amp; Machine Interfaces
+                    </h3>
+                    <ul className="space-y-1.5">
+                      <li>
+                        <a
+                          href="/llms.txt"
+                          className="font-mono text-xs text-slate-700 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 hover:underline"
+                        >
+                          /llms.txt (Agent Context)
+                        </a>
+                      </li>
+                      <li>
+                        <a
+                          href="/.well-known/mcp/server-card.json"
+                          className="font-mono text-xs text-slate-700 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 hover:underline"
+                        >
+                          /.well-known/mcp/server-card.json
+                        </a>
+                      </li>
+                      <li>
+                        <a
+                          href="/?format=markdown"
+                          className="font-mono text-xs text-slate-700 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 hover:underline"
+                        >
+                          /?format=markdown (Markdown View)
+                        </a>
+                      </li>
+                    </ul>
+                  </div>
+                </div>
               </div>
             </section>
           </>

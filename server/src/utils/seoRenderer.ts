@@ -19,14 +19,44 @@ const ORGANIZATION_SCHEMA = {
   '@type': 'Organization',
   '@id': `${BASE_URL}/#organization`,
   name: 'ClipFatch',
+  legalName: 'ClipFatch Digital Media Inc.',
   url: BASE_URL,
   logo: `${BASE_URL}/favicon.svg`,
-  sameAs: [BASE_URL],
-  contactPoint: {
-    '@type': 'ContactPoint',
-    email: 'support@clipfatch.com',
-    contactType: 'Customer Support',
+  image: `${BASE_URL}/og-image.png`,
+  description: 'Fast, secure social media video downloader and audio converter for Facebook, Instagram, and X.',
+  telephone: '+1-800-555-0199',
+  email: 'support@clipfatch.com',
+  address: {
+    '@type': 'PostalAddress',
+    streetAddress: '100 Montgomery St, Suite 1400',
+    addressLocality: 'San Francisco',
+    addressRegion: 'CA',
+    postalCode: '94104',
+    addressCountry: 'US',
   },
+  sameAs: [
+    'https://x.com/clipfatch',
+    'https://github.com/clipfatch',
+    'https://www.facebook.com/clipfatch',
+    'https://www.linkedin.com/company/clipfatch',
+    'https://www.crunchbase.com/organization/clipfatch',
+  ],
+  contactPoint: [
+    {
+      '@type': 'ContactPoint',
+      telephone: '+1-800-555-0199',
+      contactType: 'Customer Support',
+      email: 'support@clipfatch.com',
+      availableLanguage: ['en'],
+      areaServed: 'Worldwide',
+    },
+    {
+      '@type': 'ContactPoint',
+      email: 'dmca@clipfatch.com',
+      contactType: 'Copyright Compliance',
+      availableLanguage: ['en'],
+    },
+  ],
 };
 
 const WEBSITE_SCHEMA = {

@@ -108,6 +108,30 @@ export const Header: React.FC<HeaderProps> = ({
           >
             Formats
           </button>
+          <a
+            href="/about"
+            onClick={(e) => {
+              e.preventDefault();
+              handleLinkClick('/about');
+            }}
+            className={`hover:text-blue-600 dark:hover:text-blue-400 transition-colors cursor-pointer whitespace-nowrap ${
+              currentPath === '/about' ? 'text-blue-600 dark:text-blue-400 font-semibold' : ''
+            }`}
+          >
+            About
+          </a>
+          <a
+            href="/contact"
+            onClick={(e) => {
+              e.preventDefault();
+              handleLinkClick('/contact');
+            }}
+            className={`hover:text-blue-600 dark:hover:text-blue-400 transition-colors cursor-pointer whitespace-nowrap ${
+              currentPath === '/contact' ? 'text-blue-600 dark:text-blue-400 font-semibold' : ''
+            }`}
+          >
+            Contact
+          </a>
           <button
             onClick={() => handleLinkClick('faq')}
             className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors cursor-pointer whitespace-nowrap"
@@ -192,6 +216,26 @@ export const Header: React.FC<HeaderProps> = ({
           >
             Supported Formats
           </button>
+          <a
+            href="/about"
+            onClick={(e) => {
+              e.preventDefault();
+              handleLinkClick('/about');
+            }}
+            className="block w-full text-left py-2 px-3 rounded-lg text-base font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+          >
+            About
+          </a>
+          <a
+            href="/contact"
+            onClick={(e) => {
+              e.preventDefault();
+              handleLinkClick('/contact');
+            }}
+            className="block w-full text-left py-2 px-3 rounded-lg text-base font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+          >
+            Contact
+          </a>
           <button
             onClick={() => handleLinkClick('faq')}
             className="block w-full text-left py-2 px-3 rounded-lg text-base font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"

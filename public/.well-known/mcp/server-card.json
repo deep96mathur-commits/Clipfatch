@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "name": "ClipFatch MCP Server",
+  "version": "1.0.0",
+  "description": "Universal social media video downloader and audio converter MCP server. Analyze video links, stream high definition MP4 video (1080p, 720p, 480p), and convert audio into MP3 (48, 128, 320 kbps) from Facebook, Instagram, and X.",
+  "homepage": "https://clipfatch.com",
+  "documentation": "https://clipfatch.com/llms.txt",
+  "endpoint": "https://clipfatch.com/api/mcp",
+  "endpoints": [
+    {
+      "transport": "http",
+      "url": "https://clipfatch.com/api"
+    },
+    {
+      "transport": "sse",
+      "url": "https://clipfatch.com/api/mcp/sse"
+    }
+  ],
+  "contact": {
+    "name": "ClipFatch Digital Media Inc.",
+    "email": "support@clipfatch.com",
+    "url": "https://clipfatch.com/contact"
+  },
+  "license": "Proprietary",
+  "termsOfService": "https://clipfatch.com/terms",
+  "privacyPolicy": "https://clipfatch.com/privacy",
+  "capabilities": {
+    "tools": {
+      "listChanged": false
+    },
+    "resources": {
+      "subscribe": false,
+      "listChanged": false
+    },
+    "prompts": {
+      "listChanged": false
+    }
+  },
+  "tools": [
+    {
+      "name": "analyze_video",
+      "description": "Inspects a public social media video URL (Facebook, Instagram, X/Twitter) and extracts metadata, title, duration, thumbnail, and available video/audio streams.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "description": "The publicly accessible video URL to inspect."
+          }
+        },
+        "required": ["url"]
+      }
+    },
+    {
+      "name": "download_media",
+      "description": "Generates a download stream URL for a public social media video at the specified quality (1080p, 720p, 480p, or best).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "description": "The public video URL."
+          },
+          "quality": {
+            "type": "string",
+            "enum": ["1080p", "720p", "480p", "best"],
+            "default": "1080p",
+            "description": "Target video resolution."
+          },
+          "format_id": {
+            "type": "string",
+            "description": "Optional specific stream format ID returned by analyze_video."
+          }
+        },
+        "required": ["url"]
+      }
+    },
+    {
+      "name": "extract_mp3",
+      "description": "Extracts audio from a public social media video and encodes it into MP3 format at 48, 128, or 320 kbps bitrate.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "description": "The public video URL."
+          },
+          "bitrate": {
+            "type": "number",
+            "enum": [48, 128, 320],
+            "default": 128,
+            "description": "MP3 audio bitrate in kbps (allowed: 48, 128, 320)."
+          }
+        },
+        "required": ["url"]
+      }
+    },
+    {
+      "name": "get_health",
+      "description": "Queries the operational status of the media extraction pipeline and video processing binaries.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      }
+    }
+  ]
+}

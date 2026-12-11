@@ -40,6 +40,26 @@ async function main() {
     }
   }
 
+  // Ensure .well-known and llms.txt are guaranteed in dist/
+  const publicDir = path.join(projectRoot, 'public');
+  const wellKnownPublic = path.join(publicDir, '.well-known');
+  const wellKnownDist = path.join(distDir, '.well-known');
+  if (fs.existsSync(wellKnownPublic)) {
+    fs.cpSync(wellKnownPublic, wellKnownDist, { recursive: true });
+  }
+
+  const llmsPublic = path.join(publicDir, 'llms.txt');
+  const llmsDist = path.join(distDir, 'llms.txt');
+  if (fs.existsSync(llmsPublic)) {
+    fs.copyFileSync(llmsPublic, llmsDist);
+  }
+
+  const llmsFullPublic = path.join(publicDir, 'llms-full.txt');
+  const llmsFullDist = path.join(distDir, 'llms-full.txt');
+  if (fs.existsSync(llmsFullPublic)) {
+    fs.copyFileSync(llmsFullPublic, llmsFullDist);
+  }
+
   console.log(`[Prerender] Successfully pre-rendered ${count} pages into dist/`);
 }
 

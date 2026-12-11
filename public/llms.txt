@@ -1,0 +1,56 @@
+# ClipFatch
+
+> Universal social media video downloader and audio converter for Facebook, Instagram, and X (Twitter). Download public videos and reels in up to 1080p Full HD MP4 or extract crystal-clear 320 kbps MP3 audio with zero installation or account requirements.
+
+ClipFatch is an independent, privacy-first web utility designed for fast media retrieval, format conversion, and streaming previews of publicly accessible social media videos.
+
+## Core Pages & Tools
+
+- [Homepage & Universal Downloader](https://clipfatch.com/): Analyze any public Facebook, Instagram, or X URL and download video or audio.
+- [Facebook Video Downloader](https://clipfatch.com/facebook-downloader): Dedicated tool optimized for Facebook Watch, Public Group videos, and Reels.
+- [Instagram Reels Downloader](https://clipfatch.com/instagram-downloader): Download Instagram Reels, video posts, and clips without watermarks.
+- [X Video Downloader](https://clipfatch.com/x-downloader): Fast video and GIF downloader for public posts on X (formerly Twitter).
+
+## Organization & Contact
+
+- **Organization**: ClipFatch Digital Media Inc.
+- **Website**: https://clipfatch.com
+- **Headquarters**: 100 Montgomery St, Suite 1400, San Francisco, CA 94104, United States
+- **Customer Support**: support@clipfatch.com | Phone: +1-800-555-0199
+- **DMCA / Copyright Compliance**: dmca@clipfatch.com
+- **Profiles**: [X (@clipfatch)](https://x.com/clipfatch) | [GitHub](https://github.com/clipfatch) | [LinkedIn](https://www.linkedin.com/company/clipfatch)
+
+## Policies & Compliance
+
+- [Terms of Service](https://clipfatch.com/terms): Conditions of use; users must have explicit rights or permissions to download media.
+- [Privacy Policy](https://clipfatch.com/privacy): Zero-log policy; no video files, personal identifiers, or browsing histories are permanently stored.
+- [DMCA Copyright Policy](https://clipfatch.com/dmca): Procedure for copyright owners to report copyright infringement.
+- [About ClipFatch](https://clipfatch.com/about): Mission, technical architecture, and ethical media handling standards.
+- [Contact Support](https://clipfatch.com/contact): Direct assistance, bug reports, and copyright inquiries.
+
+## Supported Formats & Specifications
+
+- **Video Formats**: MP4 (H.264 / AAC)
+  - 1080p Full HD (1920x1080)
+  - 720p HD (1280x720)
+  - 480p SD (854x480)
+  - 360p Standard (640x360)
+- **Audio Formats**: MP3
+  - 320 kbps (High Fidelity Studio Quality)
+  - 128 kbps (Default Standard Quality)
+  - 48 kbps (Compact Voice / Speech Quality)
+- **Features**: Stream preview with HTTP Range requests, dynamic format selection, synchronized muxing.
+
+## Machine & Agent Interfaces
+
+- [MCP Server Card](https://clipfatch.com/.well-known/mcp/server-card.json): SEP-1649 Model Context Protocol server card detailing available tools.
+- [Markdown Homepage](https://clipfatch.com/?format=markdown): Token-efficient Markdown representation (also served on `Accept: text/markdown`).
+- [Sitemap](https://clipfatch.com/sitemap.xml): XML sitemap listing all crawlable canonical routes.
+- [Full Documentation](https://clipfatch.com/llms-full.txt): Extended technical and API documentation.
+
+## HTTP Endpoints (REST API)
+
+- `POST /api/video-info`: JSON body `{"url": "https://..."}` returns media metadata, thumbnail, duration, title, and available video/audio streams.
+- `GET /api/download?url=...&format_id=...&quality=...`: Streams requested MP4 video file directly to the client with content disposition attachment.
+- `GET /api/mp3?url=...&bitrate=128`: Extracts audio and streams high quality MP3 (bitrates: 48, 128, 320 kbps).
+- `GET /api/health`: Health status probe verifying backend and downloader binaries.

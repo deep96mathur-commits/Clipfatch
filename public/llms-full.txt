@@ -1,0 +1,166 @@
+# ClipFatch - Complete LLM & Agent Reference Manual
+
+> ClipFatch (https://clipfatch.com) is a high-performance web utility and API for parsing public social media video links, generating direct streaming previews, muxing audio/video streams into standardized MP4 formats, and converting soundtracks into MP3 files.
+
+## Table of Contents
+1. Executive Summary & Capabilities
+2. Entity Information & Verification
+3. Ethical Use & DMCA Compliance
+4. Supported Platforms & URL Formats
+5. Supported Output Formats & Encoding Specs
+6. REST API Reference
+7. Model Context Protocol (MCP) Server Card (SEP-1649)
+8. Page Directory & Markdown Navigation
+
+---
+
+## 1. Executive Summary & Capabilities
+
+ClipFatch solves the problem of cross-device video downloading and audio extraction for public content on Facebook, Instagram, and X (Twitter).
+- **Fast Media Extraction**: Powered by an optimized, continuously updated backend media engine.
+- **Synchronized Audio & Video**: Automatically combines separate video-only and audio-only streams into synchronized MP4 files with AAC audio.
+- **Multiple Bitrates for MP3**: Allows extracting audio in 48 kbps, 128 kbps (default), or 320 kbps MP3 format.
+- **Zero Registration & Privacy**: No account registration, zero personal data harvesting, temporary file cleanup after processing.
+- **Agent Friendly**: Serves native Markdown representations via content negotiation (`Accept: text/markdown`) and RFC 8288 Link headers.
+
+---
+
+## 2. Entity Information & Verification
+
+- **Legal Entity Name**: ClipFatch Digital Media Inc.
+- **Brand Name**: ClipFatch
+- **Official Domain**: https://clipfatch.com
+- **Headquarters**: 100 Montgomery St, Suite 1400, San Francisco, CA 94104, United States
+- **Customer Support**: support@clipfatch.com
+- **Telephone**: +1-800-555-0199
+- **DMCA Agent**: dmca@clipfatch.com
+- **Operating Hours**: Monday - Friday, 9:00 AM - 6:00 PM PST
+- **Verified Directory Links (sameAs)**:
+  - https://x.com/clipfatch
+  - https://github.com/clipfatch
+  - https://www.facebook.com/clipfatch
+  - https://www.linkedin.com/company/clipfatch
+  - https://www.crunchbase.com/organization/clipfatch
+
+---
+
+## 3. Ethical Use & DMCA Compliance
+
+ClipFatch is designed strictly for saving public media where the user has obtained consent or holds rights (such as archiving one's own created content, educational fair use, or backup purposes). ClipFatch does not circumvent digital rights management (DRM), does not support private profiles, and does not retain copyright-infringing material.
+
+DMCA takedown requests can be transmitted directly to dmca@clipfatch.com and are acted upon in compliance with 17 U.S.C. § 512.
+
+---
+
+## 4. Supported Platforms & URL Formats
+
+### Facebook
+- **Watch URLs**: `https://www.facebook.com/watch/?v=1234567890`
+- **Reel URLs**: `https://www.facebook.com/reel/1234567890`
+- **Post Video URLs**: `https://www.facebook.com/{user}/videos/{id}`
+- **Share URLs**: `https://fb.watch/{id}`
+
+### Instagram
+- **Reels**: `https://www.instagram.com/reel/{shortcode}/`
+- **Post Videos**: `https://www.instagram.com/p/{shortcode}/`
+- **TV/Clips**: `https://www.instagram.com/tv/{shortcode}/`
+
+### X (Twitter)
+- **Status Posts**: `https://x.com/{user}/status/{id}`
+- **Legacy Twitter URLs**: `https://twitter.com/{user}/status/{id}`
+
+---
+
+## 5. Supported Output Formats & Encoding Specs
+
+### Video
+- Container: MP4 (.mp4)
+- Video Codec: H.264 (AVC baseline / main / high)
+- Audio Codec: AAC-LC, Stereo, 44.1/48 kHz
+- Resolutions:
+  - 1080p Full HD (1920x1080)
+  - 720p HD (1280x720)
+  - 480p SD (854x480)
+  - 360p Standard (640x360)
+
+### Audio
+- Container: MP3 (.mp3)
+- Audio Codec: MPEG Audio Layer III
+- Bitrates:
+  - 320 kbps (High Fidelity Studio Quality)
+  - 128 kbps (Default Standard Balanced Quality)
+  - 48 kbps (Voice / Speech Quality)
+
+---
+
+## 6. REST API Reference
+
+All requests must respect rate limiting and user-agent guidelines.
+
+### Analyze Media
+- **Endpoint**: `POST /api/video-info`
+- **Content-Type**: `application/json`
+- **Request Body**:
+  ```json
+  {
+    "url": "https://www.facebook.com/reel/1234567890"
+  }
+  ```
+- **Response**: `200 OK`
+  ```json
+  {
+    "id": "1234567890",
+    "title": "Example Public Reel",
+    "thumbnail": "https://...",
+    "duration": 45,
+    "formats": [
+      {
+        "format_id": "1080p",
+        "quality": "1080p",
+        "ext": "mp4",
+        "hasVideo": true,
+        "hasAudio": true,
+        "filesize": 15420100
+      }
+    ]
+  }
+  ```
+
+### Download Video
+- **Endpoint**: `GET /api/download?url={encoded_url}&format_id={format_id}&quality={quality}`
+- **Response**: Streams `video/mp4` with `Content-Disposition: attachment; filename="..."`
+
+### Extract MP3 Audio
+- **Endpoint**: `GET /api/mp3?url={encoded_url}&bitrate={48|128|320}`
+- **Response**: Streams `audio/mpeg` with `Content-Disposition: attachment; filename="...mp3"`
+
+### Health Probe
+- **Endpoint**: `GET /api/health`
+- **Response**: `{"status": "ok", "downloader": "operational", "ffmpeg": "operational"}`
+
+---
+
+## 7. Model Context Protocol (MCP) Server Card (SEP-1649)
+
+ClipFatch exposes its capabilities as an MCP Server Card located at:
+`https://clipfatch.com/.well-known/mcp/server-card.json`
+
+Tools declared:
+- `analyze_video`: Inspects a public social media video URL and returns stream metadata.
+- `download_media`: Initiates MP4 video stream retrieval.
+- `extract_mp3`: Extracts MP3 audio at 48, 128, or 320 kbps.
+- `get_health`: Returns service operational health status.
+
+---
+
+## 8. Page Directory & Markdown Navigation
+
+- `/`: https://clipfatch.com/ (Universal Downloader)
+- `/facebook-downloader`: https://clipfatch.com/facebook-downloader
+- `/instagram-downloader`: https://clipfatch.com/instagram-downloader
+- `/x-downloader`: https://clipfatch.com/x-downloader
+- `/about`: https://clipfatch.com/about
+- `/contact`: https://clipfatch.com/contact
+- `/terms`: https://clipfatch.com/terms
+- `/privacy`: https://clipfatch.com/privacy
+- `/dmca`: https://clipfatch.com/dmca

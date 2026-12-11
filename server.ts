@@ -6,6 +6,7 @@ import dotenv from 'dotenv';
 import { createServerApp } from './server/src/app.js';
 import { createRateLimiter } from './server/src/middleware/rateLimiter.js';
 import { renderPageHtml } from './server/src/utils/seoRenderer.js';
+import { renderPageMarkdown } from './server/src/utils/markdownRenderer.js';
 
 dotenv.config();
 
@@ -15,6 +16,9 @@ const __dirname = path.dirname(__filename);
 // Dev server must run on port 3000 in AI Studio environment
 const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
 const isProd = process.env.NODE_ENV === 'production';
+
+// RFC 8288 Link header advertising agent resources and alternates
+const AGENT_LINK_HEADER = '<https://clipfatch.com/llms.txt>; rel="help"; type="text/markdown", <https://clipfatch.com/?format=markdown>; rel="alternate"; type="text/markdown", <https://clipfatch.com/.well-known/mcp/server-card.json>; rel="service-desc"; type="application/json"';
 
 async function startServer() {
   const app = createServerApp();
@@ -28,16 +32,16 @@ async function startServer() {
 
   const publicPath = path.resolve(__dirname, 'public');
 
-  // Explicit SEO static endpoints
+  // Explicit SEO & Agent static endpoints
   app.get('/robots.txt', (_req, res) => {
     const robotsPath = path.join(publicPath, 'robots.txt');
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.setHeader('Content-Signal', 'search=yes, ai-train=no');
     if (fs.existsSync(robotsPath)) {
-      res.setHeader('Content-Type', 'text/plain; charset=utf-8');
-      res.setHeader('Cache-Control', 'public, max-age=86400');
       return res.sendFile(robotsPath);
     }
-    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
-    res.send("User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: https://clipfatch.com/sitemap.xml\n");
+    res.send("User-agent: *\nAllow: /\nDisallow: /api/\n\nContent-Signal: search=yes, ai-train=no\n\nSitemap: https://clipfatch.com/sitemap.xml\n");
   });
 
   app.get('/sitemap.xml', (_req, res) => {
@@ -50,10 +54,49 @@ async function startServer() {
     res.status(404).end();
   });
 
-  // Serve static assets from public directory (favicons, og-image, etc.)
+  // llms.txt specification endpoint for AI models and agents
+  app.get('/llms.txt', (_req, res) => {
+    const llmsPath = path.join(publicPath, 'llms.txt');
+    res.setHeader('Content-Type', 'text/markdown; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.setHeader('Vary', 'Accept');
+    res.setHeader('Link', AGENT_LINK_HEADER);
+    if (fs.existsSync(llmsPath)) {
+      return res.sendFile(llmsPath);
+    }
+    res.send(renderPageMarkdown('/'));
+  });
+
+  // llms-full.txt extended documentation endpoint
+  app.get('/llms-full.txt', (_req, res) => {
+    const fullPath = path.join(publicPath, 'llms-full.txt');
+    res.setHeader('Content-Type', 'text/markdown; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.setHeader('Vary', 'Accept');
+    res.setHeader('Link', AGENT_LINK_HEADER);
+    if (fs.existsSync(fullPath)) {
+      return res.sendFile(fullPath);
+    }
+    res.status(404).send('# Not Found');
+  });
+
+  // SEP-1649 Model Context Protocol (MCP) Server Card
+  app.get(['/.well-known/mcp/server-card.json', '/.well-known/mcp.json'], (_req, res) => {
+    const cardPath = path.join(publicPath, '.well-known', 'mcp', 'server-card.json');
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    if (fs.existsSync(cardPath)) {
+      return res.sendFile(cardPath);
+    }
+    res.status(404).json({ error: 'MCP server card not found' });
+  });
+
+  // Serve static assets from public directory (favicons, og-image, dotfiles for .well-known)
   app.use(express.static(publicPath, {
     maxAge: '1d',
     index: false,
+    dotfiles: 'allow',
   }));
 
   if (!isProd) {
@@ -68,11 +111,30 @@ async function startServer() {
     });
     app.use(vite.middlewares);
 
-    // SSR Handler for HTML pages
+    // SSR & Markdown content negotiation handler for pages
     app.get('*', async (req, res, next) => {
       // Pass through asset files or api requests
       if (req.path.includes('.') || req.path.startsWith('/api')) {
         return next();
+      }
+
+      // Check for Markdown content negotiation or explicit format query
+      const acceptHeader = (req.headers.accept || '').toLowerCase();
+      const formatQuery = typeof req.query.format === 'string' ? req.query.format.toLowerCase() : '';
+      const wantsMarkdown =
+        acceptHeader.includes('text/markdown') ||
+        acceptHeader.includes('text/x-markdown') ||
+        formatQuery === 'markdown' ||
+        formatQuery === 'md';
+
+      if (wantsMarkdown) {
+        const markdown = renderPageMarkdown(req.originalUrl);
+        return res.status(200).set({
+          'Content-Type': 'text/markdown; charset=utf-8',
+          'Cache-Control': 'no-cache',
+          'Vary': 'Accept',
+          'Link': AGENT_LINK_HEADER,
+        }).send(markdown);
       }
 
       try {
@@ -86,6 +148,8 @@ async function startServer() {
         res.status(200).set({
           'Content-Type': 'text/html; charset=utf-8',
           'Cache-Control': 'no-cache',
+          'Vary': 'Accept',
+          'Link': AGENT_LINK_HEADER,
         }).end(html);
       } catch (err) {
         vite.ssrFixStacktrace(err as Error);
@@ -99,12 +163,31 @@ async function startServer() {
       maxAge: '1y',
       immutable: true,
       index: false, // Ensure page requests go to SSR handler
+      dotfiles: 'allow',
     }));
 
-    // SSR Handler for HTML pages in production
+    // SSR & Markdown content negotiation handler for pages in production
     app.get('*', (req, res, next) => {
       if (req.path.includes('.') || req.path.startsWith('/api')) {
         return next();
+      }
+
+      const acceptHeader = (req.headers.accept || '').toLowerCase();
+      const formatQuery = typeof req.query.format === 'string' ? req.query.format.toLowerCase() : '';
+      const wantsMarkdown =
+        acceptHeader.includes('text/markdown') ||
+        acceptHeader.includes('text/x-markdown') ||
+        formatQuery === 'markdown' ||
+        formatQuery === 'md';
+
+      if (wantsMarkdown) {
+        const markdown = renderPageMarkdown(req.originalUrl);
+        return res.status(200).set({
+          'Content-Type': 'text/markdown; charset=utf-8',
+          'Cache-Control': 'public, max-age=0, must-revalidate',
+          'Vary': 'Accept',
+          'Link': AGENT_LINK_HEADER,
+        }).send(markdown);
       }
 
       try {
@@ -115,6 +198,8 @@ async function startServer() {
         res.status(200).set({
           'Content-Type': 'text/html; charset=utf-8',
           'Cache-Control': 'public, max-age=0, must-revalidate',
+          'Vary': 'Accept',
+          'Link': AGENT_LINK_HEADER,
         }).end(html);
       } catch (err) {
         next(err);
