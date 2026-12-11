@@ -5,7 +5,7 @@ import express from 'express';
 import dotenv from 'dotenv';
 import { createServerApp } from './server/src/app.js';
 import { createRateLimiter } from './server/src/middleware/rateLimiter.js';
-import { renderPageHtml } from './server/src/utils/seoRenderer.js';
+import { renderPageHtml, isKnownRoute } from './server/src/utils/seoRenderer.js';
 import { renderPageMarkdown } from './server/src/utils/markdownRenderer.js';
 
 dotenv.config();
@@ -38,6 +38,7 @@ async function startServer() {
     res.setHeader('Content-Type', 'text/plain; charset=utf-8');
     res.setHeader('Cache-Control', 'public, max-age=86400');
     res.setHeader('Content-Signal', 'search=yes, ai-train=no');
+    res.setHeader('Link', AGENT_LINK_HEADER);
     if (fs.existsSync(robotsPath)) {
       return res.sendFile(robotsPath);
     }
@@ -127,11 +128,14 @@ async function startServer() {
         formatQuery === 'markdown' ||
         formatQuery === 'md';
 
+      const isKnown = isKnownRoute(req.path);
+      const statusCode = isKnown ? 200 : 404;
+
       if (wantsMarkdown) {
-        const markdown = renderPageMarkdown(req.originalUrl);
-        return res.status(200).set({
+        const markdown = renderPageMarkdown(isKnown ? req.originalUrl : '/404');
+        return res.status(statusCode).set({
           'Content-Type': 'text/markdown; charset=utf-8',
-          'Cache-Control': 'no-cache',
+          'Cache-Control': statusCode === 200 ? 'no-cache' : 'no-cache',
           'Vary': 'Accept',
           'Link': AGENT_LINK_HEADER,
         }).send(markdown);
@@ -143,9 +147,9 @@ async function startServer() {
         template = await vite.transformIndexHtml(req.originalUrl, template);
 
         // Pre-render the React application and inject SEO metadata
-        const html = renderPageHtml(template, req.originalUrl);
+        const html = renderPageHtml(template, isKnown ? req.originalUrl : '/404');
 
-        res.status(200).set({
+        res.status(statusCode).set({
           'Content-Type': 'text/html; charset=utf-8',
           'Cache-Control': 'no-cache',
           'Vary': 'Accept',
@@ -180,11 +184,14 @@ async function startServer() {
         formatQuery === 'markdown' ||
         formatQuery === 'md';
 
+      const isKnown = isKnownRoute(req.path);
+      const statusCode = isKnown ? 200 : 404;
+
       if (wantsMarkdown) {
-        const markdown = renderPageMarkdown(req.originalUrl);
-        return res.status(200).set({
+        const markdown = renderPageMarkdown(isKnown ? req.originalUrl : '/404');
+        return res.status(statusCode).set({
           'Content-Type': 'text/markdown; charset=utf-8',
-          'Cache-Control': 'public, max-age=0, must-revalidate',
+          'Cache-Control': statusCode === 200 ? 'public, max-age=0, must-revalidate' : 'no-cache',
           'Vary': 'Accept',
           'Link': AGENT_LINK_HEADER,
         }).send(markdown);
@@ -193,11 +200,11 @@ async function startServer() {
       try {
         const templatePath = path.resolve(distPath, 'index.html');
         const template = fs.readFileSync(templatePath, 'utf-8');
-        const html = renderPageHtml(template, req.originalUrl);
+        const html = renderPageHtml(template, isKnown ? req.originalUrl : '/404');
 
-        res.status(200).set({
+        res.status(statusCode).set({
           'Content-Type': 'text/html; charset=utf-8',
-          'Cache-Control': 'public, max-age=0, must-revalidate',
+          'Cache-Control': statusCode === 200 ? 'public, max-age=0, must-revalidate' : 'no-cache',
           'Vary': 'Accept',
           'Link': AGENT_LINK_HEADER,
         }).end(html);

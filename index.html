@@ -25,7 +25,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="alternate icon" href="/favicon.ico" />
-    <link rel="apple-touch-icon" href="/favicon.svg" />
+    <meta name="content-signal" content="search=yes, ai-train=no" />
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -113,6 +113,85 @@
         }
       ]
     }
+    </script>
+    <!-- WebMCP Tool Registration for in-browser AI agents -->
+    <script>
+      (function() {
+        if (typeof window === 'undefined') return;
+        var nav = window.navigator;
+        if (!nav) return;
+        if (!nav.modelContext) {
+          var toolList = [];
+          nav.modelContext = {
+            registerTool: function(tool) {
+              toolList.push(tool);
+              return true;
+            },
+            getTools: function() { return toolList; },
+            tools: toolList
+          };
+        }
+        if (typeof nav.modelContext.registerTool === 'function') {
+          try {
+            nav.modelContext.registerTool({
+              name: 'analyze_video',
+              description: 'Analyze a public social media video URL from Facebook, Instagram, or X and retrieve video/audio streams.',
+              inputSchema: {
+                type: 'object',
+                properties: {
+                  url: { type: 'string', description: 'Public video or reel URL' }
+                },
+                required: ['url']
+              },
+              execute: function(params) {
+                return fetch('/api/video-info', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ url: params.url })
+                }).then(function(r) { return r.json(); });
+              }
+            });
+
+            nav.modelContext.registerTool({
+              name: 'download_video',
+              description: 'Download video in 1080p, 720p, or 480p MP4 format with synchronized audio.',
+              inputSchema: {
+                type: 'object',
+                properties: {
+                  url: { type: 'string', description: 'Public video URL' },
+                  quality: { type: 'string', enum: ['1080p', '720p', '480p', 'best'], default: '1080p' }
+                },
+                required: ['url']
+              },
+              execute: function(params) {
+                return Promise.resolve({
+                  downloadUrl: '/api/download?url=' + encodeURIComponent(params.url) + '&quality=' + (params.quality || '1080p')
+                });
+              }
+            });
+
+            nav.modelContext.registerTool({
+              name: 'extract_mp3',
+              description: 'Extract MP3 audio soundtrack at 48, 128, or 320 kbps from a social media video.',
+              inputSchema: {
+                type: 'object',
+                properties: {
+                  url: { type: 'string', description: 'Public video URL' },
+                  bitrate: { type: 'number', enum: [48, 128, 320], default: 128 }
+                },
+                required: ['url']
+              },
+              execute: function(params) {
+                return Promise.resolve({
+                  downloadUrl: '/api/mp3?url=' + encodeURIComponent(params.url) + '&bitrate=' + (params.bitrate || 128)
+                });
+              }
+            });
+          } catch (e) {
+            console.warn('[WebMCP] Early tool registration failed', e);
+          }
+        }
+      })();
     </script>
   </head>
   <body class="bg-slate-50 text-slate-900 antialiased font-sans selection:bg-blue-100 selection:text-blue-900 min-h-screen">

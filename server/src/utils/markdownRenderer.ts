@@ -206,8 +206,44 @@ To submit a valid DMCA notice, please provide:
 6. A physical or electronic signature of the authorized agent.
 `;
 
+    case '/404':
+      return `# 404 Page Not Found | ClipFatch
+
+> The requested resource does not exist on https://clipfatch.com.
+
+## Available Routes & Services
+- [Universal Video Downloader](https://clipfatch.com/): Parse and download public videos from Facebook, Instagram, or X.
+- [Facebook Downloader](https://clipfatch.com/facebook-downloader)
+- [Instagram Downloader](https://clipfatch.com/instagram-downloader)
+- [X Downloader](https://clipfatch.com/x-downloader)
+- [About ClipFatch](https://clipfatch.com/about)
+- [Contact Support](https://clipfatch.com/contact)
+- [Terms of Service](https://clipfatch.com/terms)
+- [Privacy Policy](https://clipfatch.com/privacy)
+- [DMCA Policy](https://clipfatch.com/dmca)
+- [llms.txt](https://clipfatch.com/llms.txt)
+- [MCP Server Card](https://clipfatch.com/.well-known/mcp/server-card.json)
+`;
+
     case '/':
     default:
+      if (urlPath !== '/') {
+        return `# 404 Page Not Found | ClipFatch
+
+> The requested resource does not exist on https://clipfatch.com.
+
+## Available Routes & Services
+- [Universal Video Downloader](https://clipfatch.com/)
+- [Facebook Downloader](https://clipfatch.com/facebook-downloader)
+- [Instagram Downloader](https://clipfatch.com/instagram-downloader)
+- [X Downloader](https://clipfatch.com/x-downloader)
+- [About ClipFatch](https://clipfatch.com/about)
+- [Contact Support](https://clipfatch.com/contact)
+- [Terms of Service](https://clipfatch.com/terms)
+- [Privacy Policy](https://clipfatch.com/privacy)
+- [DMCA Policy](https://clipfatch.com/dmca)
+`;
+      }
       return `# Facebook, Instagram & X Video Downloader | ClipFatch
 
 > Universal social media video downloader and audio converter. Save public videos, reels, and clips from Facebook, Instagram, and X in full 1080p MP4 or 320 kbps MP3 without accounts.

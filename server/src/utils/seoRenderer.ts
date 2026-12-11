@@ -250,6 +250,17 @@ export const ROUTES_CONFIG: Record<string, RouteSeoConfig> = {
     ogImage: `${BASE_URL}/og-image.png`,
     schemas: [ORGANIZATION_SCHEMA],
   },
+  '/404': {
+    title: 'Page Not Found (404) | ClipFatch',
+    description:
+      'The requested page could not be found on ClipFatch. Return to the homepage to download Facebook, Instagram, or X videos.',
+    canonical: `${BASE_URL}/404`,
+    ogTitle: 'Page Not Found | ClipFatch',
+    ogDescription: 'The requested page could not be found on ClipFatch.',
+    ogUrl: `${BASE_URL}/404`,
+    ogImage: `${BASE_URL}/og-image.png`,
+    schemas: [ORGANIZATION_SCHEMA],
+  },
 };
 
 // Aliases for canonical paths
@@ -264,9 +275,15 @@ export function normalizeRoute(rawPath: string): string {
   return clean === '' ? '/' : clean;
 }
 
+export function isKnownRoute(rawPath: string): boolean {
+  if (!rawPath) return false;
+  const norm = normalizeRoute(rawPath);
+  return norm in ROUTES_CONFIG && norm !== '/404';
+}
+
 export function getRouteConfig(route: string): RouteSeoConfig {
   const norm = normalizeRoute(route);
-  return ROUTES_CONFIG[norm] || ROUTES_CONFIG['/'];
+  return ROUTES_CONFIG[norm] || ROUTES_CONFIG['/404'] || ROUTES_CONFIG['/'];
 }
 
 /**

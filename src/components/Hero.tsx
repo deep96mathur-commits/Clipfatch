@@ -187,20 +187,32 @@ export const Hero = forwardRef<HeroHandle, HeroProps>(({
           ))}
         </div>
 
-        {/* Input Bar Form */}
-        <form onSubmit={handleSubmit} className="relative max-w-3xl mx-auto mb-4">
+        {/* Input Bar Form with WebMCP tool declarations */}
+        <form
+          onSubmit={handleSubmit}
+          toolname="analyze_video"
+          tooldescription="Analyze a public social media video URL from Facebook, Instagram, or X and retrieve video/audio streams"
+          data-toolname="analyze_video"
+          data-tooldescription="Analyze a public social media video URL from Facebook, Instagram, or X and retrieve video/audio streams"
+          className="relative max-w-3xl mx-auto mb-4"
+        >
           <div className="p-2 sm:p-2.5 bg-white dark:bg-slate-800/90 rounded-2xl shadow-xl shadow-slate-200/50 dark:shadow-slate-950/50 border border-slate-200/90 dark:border-slate-700 flex flex-col sm:flex-row items-stretch sm:items-center gap-2 transition-all focus-within:border-blue-500 dark:focus-within:border-blue-400 focus-within:ring-4 focus-within:ring-blue-500/10">
             {/* Input & Prefix Icon */}
             <div className="flex items-center flex-1 min-w-0 px-3 py-1">
               <LinkIcon className="w-5 h-5 text-slate-400 dark:text-slate-500 shrink-0 mr-3" />
               <input
                 ref={inputRef}
+                name="url"
                 type="url"
                 inputMode="url"
                 autoCapitalize="none"
                 autoCorrect="off"
                 spellCheck={false}
                 enterKeyHint="go"
+                toolparam="url"
+                toolparam-description="The public social media video URL to download"
+                toolparam-type="string"
+                data-toolparam="url"
                 value={url}
                 onChange={(e) => {
                   setUrlState(e.target.value);

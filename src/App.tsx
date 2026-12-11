@@ -20,7 +20,9 @@ import { ContactPage } from './pages/ContactPage.tsx';
 import { PrivacyPage } from './pages/PrivacyPage.tsx';
 import { TermsPage } from './pages/TermsPage.tsx';
 import { DmcaPage } from './pages/DmcaPage.tsx';
+import { NotFoundPage } from './pages/NotFoundPage.tsx';
 
+import { registerWebMcpTools } from './utils/webMcp.ts';
 import { VideoInfo, ModalType } from './types/index.ts';
 import { fetchVideoInfo, checkApiHealth } from './services/api.ts';
 import { AlertCircle, X, ServerOff } from 'lucide-react';
@@ -62,7 +64,7 @@ export default function App({ initialPath }: AppProps) {
     };
   }, []);
 
-  // Check backend health on client mount
+  // Check backend health and register WebMCP tools on client mount
   useEffect(() => {
     let mounted = true;
     checkApiHealth().then((status) => {
@@ -70,6 +72,10 @@ export default function App({ initialPath }: AppProps) {
         setBackendOffline(!status.isOnline);
       }
     });
+
+    // Register WebMCP browser tools for autonomous in-browser agents
+    registerWebMcpTools();
+
     return () => {
       mounted = false;
     };
@@ -211,7 +217,6 @@ export default function App({ initialPath }: AppProps) {
         return <DmcaPage onNavigate={navigateTo} />;
 
       case '/':
-      default:
         return (
           <>
             {/* Hero & Input Form - Exact Single H1 on Homepage */}
@@ -413,6 +418,10 @@ export default function App({ initialPath }: AppProps) {
             </section>
           </>
         );
+
+      case '/404':
+      default:
+        return <NotFoundPage onNavigate={navigateTo} />;
     }
   };
 

@@ -36,6 +36,9 @@ async function main() {
         fs.mkdirSync(targetDir, { recursive: true });
       }
       fs.writeFileSync(path.join(targetDir, 'index.html'), html, 'utf-8');
+      if (route === '/404') {
+        fs.writeFileSync(path.join(distDir, '404.html'), html, 'utf-8');
+      }
       count++;
     }
   }

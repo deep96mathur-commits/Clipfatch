@@ -296,9 +296,9 @@ export const ResultCard: React.FC<ResultCardProps> = ({ video, onReset }) => {
                 <span>{video.aspectRatio === '9:16' ? 'Vertical 9:16' : 'Landscape 16:9'}</span>
               </div>
 
-              <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white leading-snug">
+              <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white leading-snug">
                 {video.title || 'Video Media Stream'}
-              </h1>
+              </h2>
             </div>
 
             {/* Quick action buttons */}
