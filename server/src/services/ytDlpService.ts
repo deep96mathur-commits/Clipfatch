@@ -35,6 +35,9 @@ export interface YtDlpExtractionResult {
   thumbnail?: string;
   duration?: number;
   formats: VideoFormat[];
+  isAuthRequired?: boolean;
+  isPrivate?: boolean;
+  errorMessage?: string;
 }
 
 export interface LoggedProcessResult {
@@ -201,23 +204,78 @@ export class YtDlpService {
   }
 
   /**
+   * Discovers platform-optimized extractor arguments for yt-dlp.
+   */
+  public static getExtractorArgs(url: string): string[] {
+    const args: string[] = [];
+    const lower = url.toLowerCase();
+    if (lower.includes('twitter.com') || lower.includes('x.com') || lower.includes('t.co')) {
+      args.push('--extractor-args', 'twitter:api=syndication');
+    } else if (lower.includes('instagram.com') || lower.includes('instagr.am')) {
+      args.push('--extractor-args', 'instagram:app_id=936619743392459');
+    } else if (lower.includes('youtube.com') || lower.includes('youtu.be')) {
+      args.push('--extractor-args', 'youtube:player_client=tv_samsung,visionos,android,mweb,web');
+    }
+    return args;
+  }
+
+  /**
    * Discovers common flags for yt-dlp, such as JavaScript runtime, cookies, and proxy.
    */
   public static getCommonArgs(): string[] {
     const common: string[] = [];
+
+    // Provide modern browser User-Agent and headers to prevent automated request blocking
+    common.push(
+      '--user-agent',
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+    );
+    common.push('--add-header', 'Accept-Language:en-US,en;q=0.9');
+    common.push('--add-header', 'Sec-Fetch-Mode:navigate');
 
     // Provide node runtime for YouTube JS challenges if available
     if (process.execPath && fs.existsSync(process.execPath)) {
       common.push('--js-runtimes', `node:${process.execPath}`);
     }
 
-    // Cookie file support
-    const cookiePath =
-      process.env.YTDL_COOKIES_FILE ||
-      process.env.COOKIES_FILE ||
-      (fs.existsSync(path.resolve(process.cwd(), 'cookies.txt')) ? path.resolve(process.cwd(), 'cookies.txt') : null);
-    if (cookiePath && fs.existsSync(cookiePath)) {
-      common.push('--cookies', cookiePath);
+    // Cookie support: check inline env string first, then standard file paths
+    const cookieText =
+      process.env.YTDL_COOKIES ||
+      process.env.COOKIES_CONTENT ||
+      process.env.COOKIES ||
+      process.env.FACEBOOK_COOKIES;
+
+    let resolvedCookiePath: string | null = null;
+
+    if (cookieText && typeof cookieText === 'string' && cookieText.trim().length > 0) {
+      try {
+        const tmpFile = '/tmp/clipfetch_cookies.txt';
+        fs.writeFileSync(tmpFile, cookieText.trim(), 'utf8');
+        resolvedCookiePath = tmpFile;
+      } catch {}
+    }
+
+    if (!resolvedCookiePath) {
+      const candidateCookiePaths = [
+        process.env.YTDL_COOKIES_FILE,
+        process.env.COOKIES_FILE,
+        path.resolve(process.cwd(), 'cookies.txt'),
+        path.resolve(process.cwd(), 'bin/cookies.txt'),
+        '/tmp/clipfetch_cookies.txt',
+        '/tmp/cookies.txt',
+      ];
+      for (const p of candidateCookiePaths) {
+        if (p && fs.existsSync(p)) {
+          resolvedCookiePath = p;
+          break;
+        }
+      }
+    }
+
+    if (resolvedCookiePath) {
+      common.push('--cookies', resolvedCookiePath);
+    } else if (process.env.YTDL_COOKIES_BROWSER) {
+      common.push('--cookies-from-browser', process.env.YTDL_COOKIES_BROWSER);
     }
 
     // Proxy support
@@ -232,7 +290,7 @@ export class YtDlpService {
   /**
    * Extracts structured video metadata and format variants from a URL using yt-dlp.
    */
-  public static async extractInfo(url: string, timeoutMs = 15000): Promise<YtDlpExtractionResult | null> {
+  public static async extractInfo(url: string, timeoutMs = 20000): Promise<YtDlpExtractionResult | null> {
     let binary: string;
     try {
       binary = this.getBinaryPath();
@@ -241,6 +299,8 @@ export class YtDlpService {
     }
 
     return new Promise((resolve) => {
+      const extraArgs = this.getExtractorArgs(url);
+
       const args = [
         '--dump-single-json',
         '--no-playlist',
@@ -249,14 +309,16 @@ export class YtDlpService {
         '--no-check-certificates',
         '--no-check-formats',
         '--socket-timeout',
-        '10',
+        '15',
         '--format-sort',
         'res,ext:mp4:m4a',
+        ...extraArgs,
         ...this.getCommonArgs(),
         url,
       ];
 
       let stdoutData = '';
+      let stderrData = '';
       let timer: NodeJS.Timeout | null = null;
 
       const proc = spawn(binary, args, {
@@ -277,7 +339,9 @@ export class YtDlpService {
         stdoutData += chunk.toString();
       });
 
-      proc.stderr.on('data', () => {});
+      proc.stderr.on('data', (chunk) => {
+        stderrData += chunk.toString();
+      });
 
       proc.on('error', () => {
         if (timer) clearTimeout(timer);
@@ -288,6 +352,25 @@ export class YtDlpService {
         if (timer) clearTimeout(timer);
 
         if (code !== 0 || !stdoutData.trim()) {
+          const isAuth = /age-restricted|requires authentication|cookies-from-browser|--cookies for the authentication|without being logged-in|login to view|log in to view|sign in to view|account authentication/i.test(stderrData);
+          if (isAuth) {
+            resolve({
+              formats: [],
+              isAuthRequired: true,
+              errorMessage:
+                'This video is age-restricted and requires authentication. Only publicly accessible videos can be processed without login.',
+            });
+            return;
+          }
+          if (/private video|only available to friends|this content isn't available/i.test(stderrData)) {
+            resolve({
+              formats: [],
+              isPrivate: true,
+              errorMessage:
+                'This video is private or unavailable. Please verify the link is publicly accessible.',
+            });
+            return;
+          }
           resolve(null);
           return;
         }
@@ -425,30 +508,6 @@ export class YtDlpService {
       formatSelector = 'bestvideo+bestaudio/best';
     }
 
-    const args = [
-      '-f',
-      formatSelector,
-      '--merge-output-format',
-      'mp4',
-      '--ffmpeg-location',
-      ffmpegBin,
-      '--no-playlist',
-      '--no-warnings',
-      '--no-check-certificates',
-      '--socket-timeout',
-      '6',
-      '--retries',
-      '1',
-      '--fragment-retries',
-      '1',
-      '--concurrent-fragments',
-      '5',
-      ...this.getCommonArgs(),
-      '-o',
-      outputTemplate,
-      url,
-    ];
-
     const cleanupFiles: string[] = [];
 
     const cleanup = () => {
@@ -469,6 +528,85 @@ export class YtDlpService {
     };
 
     onStageChange?.('preparing');
+
+    // Direct Media Link Fast-Path (e.g. direct fbcdn, cdninstagram, twimg MP4 streams)
+    const isDirectMedia = (() => {
+      try {
+        const parsed = new URL(url);
+        if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false;
+        const host = parsed.hostname.toLowerCase();
+        const allowedMediaDomains = ['fbcdn.net', 'facebook.com', 'akamaihd.net', 'cdninstagram.com', 'twimg.com'];
+        const isAllowedDomain = allowedMediaDomains.some((d) => host === d || host.endsWith('.' + d));
+        const pathname = parsed.pathname.toLowerCase();
+        const hasMediaExt = pathname.endsWith('.mp4') || pathname.endsWith('.m4a') || pathname.endsWith('.webm') || pathname.includes('.mp4');
+        return isAllowedDomain && hasMediaExt;
+      } catch {
+        return false;
+      }
+    })();
+
+    if (isDirectMedia) {
+      const directMp4 = path.join(outputDir, `${uniqueId}_direct.mp4`);
+      cleanupFiles.push(directMp4);
+      try {
+        onStageChange?.('downloading');
+        await execFileAsync(ffmpegBin, [
+          '-y',
+          '-user_agent',
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+          '-headers',
+          'Accept-Language: en-US,en;q=0.9\r\n',
+          '-i',
+          url,
+          '-c',
+          'copy',
+          '-movflags',
+          '+faststart',
+          directMp4,
+        ]);
+
+        if (fs.existsSync(directMp4) && fs.statSync(directMp4).size > 10240) {
+          const directProbe = await probeMediaFile(directMp4);
+          if (directProbe.isValid && directProbe.hasVideo && (!requireAudio || directProbe.hasAudio)) {
+            onStageChange?.('finalizing');
+            return {
+              filePath: directMp4,
+              probe: directProbe,
+              cleanup,
+            };
+          }
+        }
+      } catch {
+        // Direct download failed, proceed with yt-dlp pipeline
+      }
+    }
+
+    const extraArgs = this.getExtractorArgs(url);
+
+    const args = [
+      '-f',
+      formatSelector,
+      '--merge-output-format',
+      'mp4',
+      '--ffmpeg-location',
+      ffmpegBin,
+      '--no-playlist',
+      '--no-warnings',
+      '--no-check-certificates',
+      '--socket-timeout',
+      '20',
+      '--retries',
+      '3',
+      '--fragment-retries',
+      '3',
+      '--concurrent-fragments',
+      '5',
+      ...extraArgs,
+      ...this.getCommonArgs(),
+      '-o',
+      outputTemplate,
+      url,
+    ];
 
     return new Promise((resolve, reject) => {
       const proc = spawn(binary, args);
@@ -509,7 +647,7 @@ export class YtDlpService {
             'VIDEO_DOWNLOAD_TIMEOUT'
           )
         );
-      }, 15000);
+      }, 60000);
 
       proc.on('close', async (code) => {
         if (settled) return;
@@ -576,6 +714,30 @@ export class YtDlpService {
             .filter((l) => l.trim().length > 0)
             .slice(-6)
             .join(' | ');
+
+          const isAuth = /age-restricted|requires authentication|cookies-from-browser|--cookies for the authentication|without being logged-in|login to view|log in to view|sign in to view|account authentication/i.test(errLines);
+          if (isAuth) {
+            reject(
+              new AppError(
+                'This video is age-restricted and requires authentication. Only publicly accessible videos can be processed without login.',
+                422,
+                'AUTH_REQUIRED'
+              )
+            );
+            return;
+          }
+
+          if (/private video|only available to friends|this content isn't available/i.test(errLines)) {
+            reject(
+              new AppError(
+                'This video is private or unavailable. Please verify the link is publicly accessible.',
+                422,
+                'VIDEO_PRIVATE'
+              )
+            );
+            return;
+          }
+
           reject(
             new AppError(
               errLines || `Video download failed (exit code ${code ?? 'unknown'}).`,
@@ -799,10 +961,10 @@ export class YtDlpService {
         const parsed = new URL(url);
         if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false;
         const host = parsed.hostname.toLowerCase();
-        const allowedMediaDomains = ['fbcdn.net', 'facebook.com', 'akamaihd.net', 'googlevideo.com', 'cdninstagram.com'];
+        const allowedMediaDomains = ['fbcdn.net', 'facebook.com', 'akamaihd.net', 'googlevideo.com', 'cdninstagram.com', 'twimg.com', 'twitter.com'];
         const isAllowedDomain = allowedMediaDomains.some((d) => host === d || host.endsWith('.' + d));
         const pathname = parsed.pathname.toLowerCase();
-        const hasMediaExt = pathname.endsWith('.mp4') || pathname.endsWith('.m4a') || pathname.endsWith('.webm');
+        const hasMediaExt = pathname.endsWith('.mp4') || pathname.endsWith('.m4a') || pathname.endsWith('.webm') || pathname.includes('.mp4');
         return isAllowedDomain && hasMediaExt;
       } catch {
         return false;
@@ -814,6 +976,10 @@ export class YtDlpService {
     if (isDirectMedia) {
       const directFfmpegArgs = [
         '-y',
+        '-user_agent',
+        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+        '-headers',
+        'Accept-Language: en-US,en;q=0.9\r\n',
         '-i',
         url,
         '-vn',

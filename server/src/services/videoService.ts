@@ -60,7 +60,18 @@ export async function processVideoInfo(rawUrl: string): Promise<VideoInfoResult>
     setCachedVideoInfo(rawUrl, info);
     return info;
   } catch (err) {
-    console.error('[VideoService] extraction error:', (err as Error).message);
+    if (err instanceof AppError) {
+      throw err;
+    }
+    const msg = (err as Error)?.message || '';
+    if (/age-restricted|requires authentication/i.test(msg)) {
+      throw new AppError(
+        'This video is age-restricted and requires authentication. Only publicly accessible videos can be processed without login.',
+        422,
+        'AUTH_REQUIRED'
+      );
+    }
+    console.warn('[VideoService] extraction warning:', msg);
     throw new AppError(
       'Unable to retrieve video information. The video may be private, deleted, or require login.',
       422,

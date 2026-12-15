@@ -2,6 +2,7 @@ import { PlatformAdapter } from './PlatformAdapter.js';
 import { PlatformType, VideoInfoResult, VideoFormat } from '../../types/index.js';
 import { YtDlpService } from '../ytDlpService.js';
 import { deduplicateAndSortVideoFormats, generateAudioFormats, selectStandardAndHighFormats } from '../../utils/formatNormalizer.js';
+import { AppError } from '../../middleware/errorHandler.js';
 
 export class InstagramAdapter implements PlatformAdapter {
   readonly platform: PlatformType = 'instagram';
@@ -23,6 +24,7 @@ export class InstagramAdapter implements PlatformAdapter {
     let thumbnail: string | null = null;
     let duration: number | null = null;
     let durationFormatted: string | null = null;
+    let authError: string | null = null;
     const rawVideoCandidates: VideoFormat[] = [];
 
     const isReel = parsedUrl.pathname.includes('/reel/') || parsedUrl.pathname.includes('/reels/');
@@ -30,8 +32,11 @@ export class InstagramAdapter implements PlatformAdapter {
 
     // 1. Try yt-dlp extraction
     try {
-      const ytdlpResult = await YtDlpService.extractInfo(rawUrl, 10000);
+      const ytdlpResult = await YtDlpService.extractInfo(rawUrl, 15000);
       if (ytdlpResult) {
+        if (ytdlpResult.isAuthRequired || ytdlpResult.isPrivate) {
+          authError = ytdlpResult.errorMessage || 'This post is private or requires authentication.';
+        }
         if (ytdlpResult.title) title = ytdlpResult.title;
         if (ytdlpResult.uploader) author = ytdlpResult.uploader;
         if (ytdlpResult.thumbnail) thumbnail = ytdlpResult.thumbnail;
@@ -48,7 +53,7 @@ export class InstagramAdapter implements PlatformAdapter {
       console.warn('[InstagramAdapter] yt-dlp warning:', (e as Error).message);
     }
 
-    // 2. Try scraping OpenGraph metadata
+    // 2. Try scraping OpenGraph metadata and HTML media tags
     try {
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 6000);
@@ -56,8 +61,9 @@ export class InstagramAdapter implements PlatformAdapter {
         signal: controller.signal,
         headers: {
           'User-Agent':
-            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
           Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+          'Accept-Language': 'en-US,en;q=0.9',
         },
       });
       clearTimeout(timeout);
@@ -66,11 +72,28 @@ export class InstagramAdapter implements PlatformAdapter {
         const html = await res.text();
         if (!title) {
           const ogTitle = html.match(/<meta\s+property=["']og:title["']\s+content=["'](.*?)["']/i);
-          if (ogTitle) title = ogTitle[1];
+          if (ogTitle) title = this.cleanString(ogTitle[1]);
         }
         if (!thumbnail) {
           const ogImage = html.match(/<meta\s+property=["']og:image["']\s+content=["'](.*?)["']/i);
           if (ogImage) thumbnail = ogImage[1];
+        }
+
+        // Direct mp4 media match in HTML if present
+        const directMp4 = html.match(/https:\/\/[^"'\s]*(?:cdninstagram\.com|fbcdn\.net)[^"'\s]*\.mp4[^"'\s]*/i);
+        if (directMp4 && directMp4[0]) {
+          rawVideoCandidates.push({
+            id: 'ig-hd',
+            format: 'MP4',
+            quality: '720p (HD)',
+            resolution: isReel ? '720x1280' : '720x720',
+            height: 720,
+            url: directMp4[0],
+            hasAudio: true,
+            hasVideo: true,
+            isHd: true,
+            mediaType: 'video',
+          });
         }
       }
     } catch {}
@@ -87,6 +110,10 @@ export class InstagramAdapter implements PlatformAdapter {
     }
     if (!thumbnail) {
       thumbnail = 'https://images.unsplash.com/photo-1611162617213-7d7a39e9b1d7?w=800&auto=format&fit=crop';
+    }
+
+    if (authError && rawVideoCandidates.length === 0) {
+      throw new AppError(authError, 422, 'AUTH_REQUIRED');
     }
 
     if (rawVideoCandidates.length === 0) {
@@ -138,7 +165,7 @@ export class InstagramAdapter implements PlatformAdapter {
 
     const sortedVideoFormats = deduplicateAndSortVideoFormats(rawVideoCandidates);
     const { standard: standardQuality, high: highQuality } = selectStandardAndHighFormats(sortedVideoFormats);
-    const audioFormats = generateAudioFormats(rawUrl, duration);
+    const audioFormats = generateAudioFormats(rawUrl, duration, [320, 128, 48]);
 
     const streamUrl = `/api/stream?url=${encodeURIComponent(rawUrl)}&quality=720`;
     for (const fmt of sortedVideoFormats) {
@@ -166,6 +193,23 @@ export class InstagramAdapter implements PlatformAdapter {
 
   async getAvailableFormats(mediaData: unknown): Promise<VideoFormat[]> {
     return (mediaData as VideoFormat[]) || [];
+  }
+
+  public cleanString(str: string): string {
+    if (!str || typeof str !== 'string') return '';
+    return str
+      .replace(/&(?:amp|lt|gt|quot|#39|#x2F);/g, (match) => {
+        switch (match) {
+          case '&amp;': return '&';
+          case '&lt;': return '<';
+          case '&gt;': return '>';
+          case '&quot;': return '"';
+          case '&#39;': return "'";
+          case '&#x2F;': return '/';
+          default: return match;
+        }
+      })
+      .trim();
   }
 
   private formatDuration(seconds: number): string {

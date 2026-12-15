@@ -2,6 +2,7 @@ import { PlatformAdapter } from './PlatformAdapter.js';
 import { PlatformType, VideoInfoResult, VideoFormat } from '../../types/index.js';
 import { YtDlpService } from '../ytDlpService.js';
 import { deduplicateAndSortVideoFormats, generateAudioFormats, selectStandardAndHighFormats } from '../../utils/formatNormalizer.js';
+import { AppError } from '../../middleware/errorHandler.js';
 
 export class FacebookAdapter implements PlatformAdapter {
   readonly platform: PlatformType = 'facebook';
@@ -25,6 +26,7 @@ export class FacebookAdapter implements PlatformAdapter {
     let thumbnail: string | null = null;
     let duration: number | null = null;
     let durationFormatted: string | null = null;
+    let authError: string | null = null;
     const rawVideoCandidates: VideoFormat[] = [];
 
     const isReel = parsedUrl.pathname.includes('/reel/') || parsedUrl.pathname.includes('/reels/');
@@ -33,8 +35,11 @@ export class FacebookAdapter implements PlatformAdapter {
 
     // 1. Primary Strategy: yt-dlp structured extraction
     try {
-      const ytdlpResult = await YtDlpService.extractInfo(rawUrl, 10000);
+      const ytdlpResult = await YtDlpService.extractInfo(rawUrl, 15000);
       if (ytdlpResult) {
+        if (ytdlpResult.isAuthRequired || ytdlpResult.isPrivate) {
+          authError = ytdlpResult.errorMessage || 'This video is age-restricted and requires authentication.';
+        }
         if (ytdlpResult.title) title = ytdlpResult.title;
         if (ytdlpResult.uploader) author = ytdlpResult.uploader;
         if (ytdlpResult.thumbnail) thumbnail = ytdlpResult.thumbnail;
@@ -48,6 +53,9 @@ export class FacebookAdapter implements PlatformAdapter {
         }
       }
     } catch (e) {
+      if (e instanceof AppError && (e.code === 'AUTH_REQUIRED' || /age-restricted|requires authentication/i.test(e.message))) {
+        throw e;
+      }
       console.warn('[FacebookAdapter] yt-dlp step warning:', (e as Error).message);
     }
 
@@ -73,7 +81,18 @@ export class FacebookAdapter implements PlatformAdapter {
 
         if (!title) {
           const ogTitleMatch = html.match(/<meta\s+property=["']og:title["']\s+content=["'](.*?)["']/i);
-          if (ogTitleMatch) title = this.cleanString(ogTitleMatch[1]);
+          if (ogTitleMatch) {
+            const rawT = this.cleanString(ogTitleMatch[1]);
+            const isRedirectPage = /log in|sign in|discover popular videos/i.test(rawT);
+            if (!isRedirectPage) {
+              title = rawT;
+            }
+          }
+        }
+
+        const isLoginRequired = /You must log in to continue|Log in to Facebook|This content isn't available right now/i.test(html);
+        if (isLoginRequired && !authError) {
+          authError = 'This Facebook video is age-restricted, private, or requires a login to view.';
         }
 
         if (!thumbnail) {
@@ -211,6 +230,10 @@ export class FacebookAdapter implements PlatformAdapter {
     }
     if (!thumbnail) {
       thumbnail = 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800&auto=format&fit=crop';
+    }
+
+    if (authError && rawVideoCandidates.length === 0) {
+      throw new AppError(authError, 422, 'AUTH_REQUIRED');
     }
 
     // Guarantee full range of formats (1080p, 720p, 480p, 360p)

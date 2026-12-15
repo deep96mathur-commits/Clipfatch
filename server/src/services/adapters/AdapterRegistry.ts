@@ -1,6 +1,7 @@
 import { PlatformAdapter } from './PlatformAdapter.js';
 import { FacebookAdapter } from './FacebookAdapter.js';
 import { InstagramAdapter } from './InstagramAdapter.js';
+import { TwitterAdapter } from './TwitterAdapter.js';
 import { YouTubeAdapter } from './YouTubeAdapter.js';
 import { UniversalAdapter } from './UniversalAdapter.js';
 import { PlatformType } from '../../types/index.js';
@@ -12,6 +13,7 @@ export class AdapterRegistry {
   constructor() {
     this.adapters.push(new FacebookAdapter());
     this.adapters.push(new InstagramAdapter());
+    this.adapters.push(new TwitterAdapter());
     this.adapters.push(new YouTubeAdapter());
   }
 

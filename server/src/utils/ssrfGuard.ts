@@ -49,9 +49,17 @@ const SUPPORTED_HOSTNAMES: Record<string, PlatformType> = {
 
 // Allowed media CDN host suffixes for download verification
 const ALLOWED_MEDIA_HOSTS = [
+  // Facebook CDN
   'fbcdn.net',
   'facebook.com',
   'akamaihd.net',
+  // Instagram CDN
+  'cdninstagram.com',
+  'instagram.com',
+  // Twitter / X CDN
+  'twimg.com',
+  'twitter.com',
+  'x.com',
 ];
 
 /**
@@ -158,7 +166,7 @@ export async function validateAndClassifyUrl(
     };
   }
 
-  // Reject lookalikes and spoofed domains targeting Facebook
+  // Identify supported platforms: Facebook, Instagram, and Twitter (X)
   const isFbDomain =
     hostname === 'facebook.com' ||
     hostname.endsWith('.facebook.com') ||
@@ -167,16 +175,35 @@ export async function validateAndClassifyUrl(
     hostname === 'fb.gg' ||
     hostname.endsWith('.fb.gg');
 
-  if (!isFbDomain) {
+  const isIgDomain =
+    hostname === 'instagram.com' ||
+    hostname.endsWith('.instagram.com') ||
+    hostname === 'instagr.am' ||
+    hostname.endsWith('.instagr.am');
+
+  const isTwitterDomain =
+    hostname === 'twitter.com' ||
+    hostname.endsWith('.twitter.com') ||
+    hostname === 'x.com' ||
+    hostname.endsWith('.x.com') ||
+    hostname === 't.co' ||
+    hostname.endsWith('.t.co');
+
+  let platform: PlatformType;
+  if (isFbDomain) {
+    platform = 'facebook';
+  } else if (isIgDomain) {
+    platform = 'instagram';
+  } else if (isTwitterDomain) {
+    platform = 'twitter';
+  } else {
     return {
       safe: false,
       platform: 'unknown',
       parsedUrl: parsed,
-      error: 'Unsupported platform. ClipFatch currently specializes in Facebook videos, Reels, and Watch clips.',
+      error: 'Unsupported platform. ClipFatch currently specializes in Facebook, Instagram, and X (Twitter) videos, Reels, and clips.',
     };
   }
-
-  const platform: PlatformType = 'facebook';
 
   // Resolve DNS to verify the target IP is not private/reserved (SSRF prevention)
   try {

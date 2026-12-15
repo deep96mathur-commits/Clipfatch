@@ -22,6 +22,31 @@ export function normalizeMp3Bitrate(bitrateKbps?: number): number {
   return 128;
 }
 
+export function cleanErrorMessage(msg: string | undefined): string {
+  if (!msg) return 'Media operation failed.';
+  if (
+    /age-restricted|requires authentication|cookies-from-browser|--cookies for the authentication|without being logged-in/i.test(
+      msg
+    )
+  ) {
+    return 'This video is age-restricted and requires authentication. Only publicly accessible videos can be processed without login.';
+  }
+  if (/login to view|log in to view|sign in to view|registered users|account authentication/i.test(msg)) {
+    return 'This video requires account authentication to view. Only publicly accessible videos can be processed without login.';
+  }
+  if (/private video|only available to friends|this content isn't available/i.test(msg)) {
+    return 'This video is private or unavailable. Please verify the link is publicly accessible.';
+  }
+  if (/no video could be found|no video found/i.test(msg)) {
+    return 'No downloadable video could be found in this post. Please verify the link points to a post with a video.';
+  }
+  return msg
+    .replace(/^ERROR:\s*\[[^\]]+\]\s*\d*:\s*/i, '')
+    .replace(/^ERROR:\s*/i, '')
+    .replace(/See\s+https?:\/\/github\.com\/[^\s]+\s+for\s+how\s+to\s+manually\s+pass\s+cookies\.?/gi, '')
+    .trim();
+}
+
 /**
  * Sanitizes a video/audio title into a clean alphanumeric filename.
  */
@@ -88,7 +113,8 @@ export function verifyMediaFile(
 export async function getOrPrepareVideoFile(
   sourceUrl: string,
   targetFormatId: string = '720p',
-  _suggestedTitle?: string
+  _suggestedTitle?: string,
+  pageUrl?: string
 ): Promise<{ filePath: string; isTemp: boolean; cleanup: () => void }> {
   // Ensure ffmpeg resolver is validated early if needed
   getFfmpegBinary();
@@ -104,17 +130,21 @@ export async function getOrPrepareVideoFile(
   }
 
   let downloaded: Awaited<ReturnType<typeof YtDlpService.downloadToLocalFile>> = null;
+  let lastError: unknown = null;
+
   try {
     downloaded = await YtDlpService.downloadToLocalFile(sourceUrl, targetFormatId, CACHE_DIR);
   } catch (err: unknown) {
-    if (err instanceof AppError) {
-      throw err;
+    lastError = err;
+  }
+
+  // Fallback: If sourceUrl failed and pageUrl is provided and distinct, attempt pageUrl
+  if (!downloaded && pageUrl && pageUrl !== sourceUrl) {
+    try {
+      downloaded = await YtDlpService.downloadToLocalFile(pageUrl, targetFormatId, CACHE_DIR);
+    } catch (err: unknown) {
+      lastError = err;
     }
-    throw new AppError(
-      (err as Error)?.message || 'Video download failed.',
-      502,
-      'VIDEO_DOWNLOAD_FAILED'
-    );
   }
 
   if (downloaded && downloaded.probe.isValid && downloaded.probe.hasVideo) {
@@ -136,7 +166,15 @@ export async function getOrPrepareVideoFile(
     );
   }
 
-  throw new AppError('Unable to download video stream for this link.', 502, 'VIDEO_DOWNLOAD_FAILED');
+  if (lastError instanceof AppError) {
+    throw lastError;
+  }
+
+  throw new AppError(
+    (lastError as Error)?.message || 'Unable to download video stream for this link.',
+    502,
+    'VIDEO_DOWNLOAD_FAILED'
+  );
 }
 
 /**
@@ -193,13 +231,22 @@ export async function streamVideoWithRange(req: Request, res: Response): Promise
       fs.createReadStream(filePath).pipe(res);
     }
   } catch (err: unknown) {
-    console.error('[Stream] video streaming error:', (err as Error).message);
+    const rawMsg = (err as Error)?.message || '';
+    const isAuthError = /age-restricted|requires authentication|login to view|sign in/i.test(rawMsg);
+    const friendlyMsg = cleanErrorMessage(rawMsg);
+
+    if (isAuthError) {
+      console.warn('[Stream] Video requires authentication:', friendlyMsg);
+    } else {
+      console.error('[Stream] video streaming error:', friendlyMsg);
+    }
+
     if (!res.headersSent) {
-      res.status(502).json({
+      res.status(isAuthError ? 403 : 502).json({
         success: false,
         error: {
-          code: err instanceof AppError ? err.code : 'STREAM_ERROR',
-          message: (err as Error)?.message || 'Unable to stream video content.',
+          code: err instanceof AppError ? err.code : isAuthError ? 'AUTH_REQUIRED' : 'STREAM_ERROR',
+          message: friendlyMsg,
         },
       });
     }
@@ -310,13 +357,22 @@ export async function streamAudioToClient(
     const readStream = fs.createReadStream(filePath);
     readStream.pipe(res);
   } catch (err: unknown) {
-    console.error('[Audio] streamAudioToClient error:', (err as Error).message);
+    const rawMsg = (err as Error)?.message || '';
+    const isAuthError = /age-restricted|requires authentication|login to view|sign in/i.test(rawMsg);
+    const friendlyMsg = cleanErrorMessage(rawMsg);
+
+    if (isAuthError) {
+      console.warn('[Audio] Audio extraction requires authentication:', friendlyMsg);
+    } else {
+      console.error('[Audio] streamAudioToClient error:', friendlyMsg);
+    }
+
     if (!res.headersSent) {
-      res.status(502).json({
+      res.status(isAuthError ? 403 : 502).json({
         success: false,
         error: {
-          code: err instanceof AppError ? err.code : 'AUDIO_DOWNLOAD_FAILED',
-          message: (err as Error)?.message || 'Audio extraction failed.',
+          code: err instanceof AppError ? err.code : isAuthError ? 'AUTH_REQUIRED' : 'AUDIO_DOWNLOAD_FAILED',
+          message: friendlyMsg,
         },
       });
     }
@@ -346,7 +402,7 @@ export async function streamMediaToClient(
 
   try {
     const targetUrl = sourcePageUrl || mediaUrl;
-    const { filePath, cleanup } = await getOrPrepareVideoFile(targetUrl, formatId || '720p', suggestedTitle);
+    const { filePath, cleanup } = await getOrPrepareVideoFile(targetUrl, formatId || '720p', suggestedTitle, sourcePageUrl);
 
     const stat = fs.statSync(filePath);
     res.setHeader('Content-Type', 'video/mp4');
@@ -359,13 +415,22 @@ export async function streamMediaToClient(
     readStream.on('close', cleanup);
     readStream.pipe(res);
   } catch (err: unknown) {
-    console.error('[Video] streamMediaToClient error:', (err as Error).message);
+    const rawMsg = (err as Error)?.message || '';
+    const isAuthError = /age-restricted|requires authentication|login to view|sign in/i.test(rawMsg);
+    const friendlyMsg = cleanErrorMessage(rawMsg);
+
+    if (isAuthError) {
+      console.warn('[Video] Video download requires authentication:', friendlyMsg);
+    } else {
+      console.error('[Video] streamMediaToClient error:', friendlyMsg);
+    }
+
     if (!res.headersSent) {
-      res.status(502).json({
+      res.status(isAuthError ? 403 : 502).json({
         success: false,
         error: {
-          code: err instanceof AppError ? err.code : 'VIDEO_DOWNLOAD_FAILED',
-          message: (err as Error)?.message || 'Unable to stream video file.',
+          code: err instanceof AppError ? err.code : isAuthError ? 'AUTH_REQUIRED' : 'VIDEO_DOWNLOAD_FAILED',
+          message: friendlyMsg,
         },
       });
     }

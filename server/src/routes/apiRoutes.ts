@@ -257,7 +257,7 @@ apiRouter.post('/download', async (req: Request, res: Response, next: NextFuncti
       const audioResult = await getOrPrepareAudioFile(targetUrl, effectiveBitrate, validated.url);
       readyFilePath = audioResult.filePath;
     } else {
-      const videoResult = await getOrPrepareVideoFile(targetUrl, effectiveFormatId, validated.title);
+      const videoResult = await getOrPrepareVideoFile(targetUrl, effectiveFormatId, validated.title, validated.url);
       readyFilePath = videoResult.filePath;
     }
 

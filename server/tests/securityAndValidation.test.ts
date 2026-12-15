@@ -61,18 +61,34 @@ describe('URL Validation & Platform Classification', () => {
     expect(watchRes.platform).toBe('facebook');
   });
 
-  it('rejects non-Facebook platforms as unsupported', async () => {
+  it('correctly classifies valid Instagram URLs', async () => {
+    const reelRes = await validateAndClassifyUrl('https://www.instagram.com/reel/C7xyz123/');
+    expect(reelRes.safe).toBe(true);
+    expect(reelRes.platform).toBe('instagram');
+
+    const postRes = await validateAndClassifyUrl('https://instagr.am/p/C7xyz123/');
+    expect(postRes.safe).toBe(true);
+    expect(postRes.platform).toBe('instagram');
+  });
+
+  it('correctly classifies valid Twitter (X) URLs', async () => {
     const xRes = await validateAndClassifyUrl('https://x.com/jack/status/20');
-    expect(xRes.safe).toBe(false);
-    expect(xRes.error).toMatch(/Unsupported/i);
+    expect(xRes.safe).toBe(true);
+    expect(xRes.platform).toBe('twitter');
 
-    const igRes = await validateAndClassifyUrl('https://www.instagram.com/reel/C7xyz123/');
-    expect(igRes.safe).toBe(false);
-    expect(igRes.error).toMatch(/Unsupported/i);
+    const twRes = await validateAndClassifyUrl('https://twitter.com/Twitter/status/123456');
+    expect(twRes.safe).toBe(true);
+    expect(twRes.platform).toBe('twitter');
+  });
 
+  it('rejects unsupported platforms (e.g. YouTube, TikTok, Vimeo)', async () => {
     const ytRes = await validateAndClassifyUrl('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
     expect(ytRes.safe).toBe(false);
     expect(ytRes.error).toMatch(/Unsupported/i);
+
+    const ttRes = await validateAndClassifyUrl('https://www.tiktok.com/@user/video/123456');
+    expect(ttRes.safe).toBe(false);
+    expect(ttRes.error).toMatch(/Unsupported/i);
   });
 
   it('rejects lookalike domains (e.g. facebook.com.attacker.com)', async () => {
@@ -107,17 +123,18 @@ describe('URL Validation & Platform Classification', () => {
 });
 
 describe('Media Download URL Whitelist & SSRF Guard', () => {
-  it('approves legitimate Facebook CDN media URLs', async () => {
+  it('approves legitimate Facebook, Instagram, and Twitter CDN media URLs', async () => {
     const res = await validateMediaDownloadUrl('https://video.xx.fbcdn.net/v/t39.254/video.mp4');
     expect(res.safe).toBe(true);
 
     const scontentRes = await validateMediaDownloadUrl('https://scontent.xx.fbcdn.net/v/t39.254/video.mp4');
     expect(scontentRes.safe).toBe(true);
-  });
 
-  it('rejects non-Facebook CDN domains for media streaming', async () => {
-    const res = await validateMediaDownloadUrl('https://video.twimg.com/ext_tw_video/123/pu/vid/720x1280/test.mp4');
-    expect(res.safe).toBe(false);
+    const igCdnRes = await validateMediaDownloadUrl('https://scontent.cdninstagram.com/v/t51.2885-15/video.mp4');
+    expect(igCdnRes.safe).toBe(true);
+
+    const twimgRes = await validateMediaDownloadUrl('https://video.twimg.com/ext_tw_video/123/pu/vid/720x1280/test.mp4');
+    expect(twimgRes.safe).toBe(true);
   });
 
   it('rejects unauthorized arbitrary domains for media streaming', async () => {
@@ -189,6 +206,12 @@ describe('Adapter Registry', () => {
 
     const fbWatchAdapter = adapterRegistry.getAdapter(new URL('https://fb.watch/xyz123/'));
     expect(fbWatchAdapter?.platform).toBe('facebook');
+
+    const igAdapter = adapterRegistry.getAdapter(new URL('https://www.instagram.com/reel/123456'));
+    expect(igAdapter?.platform).toBe('instagram');
+
+    const twitterAdapter = adapterRegistry.getAdapter(new URL('https://x.com/user/status/123456'));
+    expect(twitterAdapter?.platform).toBe('twitter');
   });
 });
 
