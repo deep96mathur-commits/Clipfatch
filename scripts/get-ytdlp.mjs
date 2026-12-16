@@ -51,6 +51,27 @@ async function main() {
     return;
   }
 
+  // Ensure local .tmp directory exists for PyInstaller shared library extraction on noexec hosts
+  const localTmp = path.join(projectRoot, '.tmp');
+  if (!fs.existsSync(localTmp)) {
+    fs.mkdirSync(localTmp, { recursive: true });
+  }
+
+  // Also download the standalone Python zipapp as a backup engine for environments with restricted mmap
+  const zipappFile = path.join(binDir, 'yt-dlp-zip');
+  if (!fs.existsSync(zipappFile) || fs.statSync(zipappFile).size < 1000000) {
+    try {
+      const zipRes = await fetch('https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp', { redirect: 'follow' });
+      if (zipRes.ok) {
+        const zipBuf = Buffer.from(await zipRes.arrayBuffer());
+        if (zipBuf.length > 1000000) {
+          fs.writeFileSync(zipappFile, zipBuf);
+          fs.chmodSync(zipappFile, 0o755);
+        }
+      }
+    } catch {}
+  }
+
   if (fs.existsSync(targetFile)) {
     try {
       const stats = fs.statSync(targetFile);

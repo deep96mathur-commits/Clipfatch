@@ -48,6 +48,22 @@ export interface LoggedProcessResult {
   last20StderrLines: string;
 }
 
+export function getYtDlpEnv(): NodeJS.ProcessEnv {
+  const localTmpDir = path.resolve(process.cwd(), '.tmp');
+  if (!fs.existsSync(localTmpDir)) {
+    try {
+      fs.mkdirSync(localTmpDir, { recursive: true });
+    } catch {}
+  }
+  return {
+    ...process.env,
+    TMPDIR: localTmpDir,
+    TEMP: localTmpDir,
+    TMP: localTmpDir,
+    PYTHONWARNINGS: 'ignore',
+  };
+}
+
 export function runLoggedProcess(
   toolName: 'yt-dlp' | 'ffmpeg',
   binaryPath: string,
@@ -59,10 +75,7 @@ export function runLoggedProcess(
     const startTime = Date.now();
 
     const proc = spawn(binaryPath, args, {
-      env: {
-        ...process.env,
-        PYTHONWARNINGS: 'ignore',
-      },
+      env: getYtDlpEnv(),
     });
 
     let stdout = '';
@@ -97,6 +110,16 @@ export function runLoggedProcess(
 
       if (code !== 0) {
         console.log(`[Audio ${toolName}] Last 20 lines of stderr on failure:\n${last20StderrLines}`);
+
+        const isMmapError =
+          stderr.includes('failed to map segment') ||
+          stderr.includes('error while loading shared libraries');
+        const zipPath = path.resolve(process.cwd(), 'bin/yt-dlp-zip');
+        if (toolName === 'yt-dlp' && isMmapError && binaryPath !== 'python3' && fs.existsSync(zipPath)) {
+          console.warn('[yt-dlp runLoggedProcess] PyInstaller shared library blocked by OS; retrying via python3 zipapp...');
+          runLoggedProcess('yt-dlp', 'python3', [zipPath, ...args], timeoutMs).then(resolve);
+          return;
+        }
       }
 
       resolve({
@@ -197,9 +220,23 @@ export class YtDlpService {
         resolve(false);
         return;
       }
-      const proc = spawn(binary, ['--version']);
+      const proc = spawn(binary, ['--version'], { env: getYtDlpEnv() });
+      let stderr = '';
+      proc.stderr?.on('data', (d) => { stderr += d.toString(); });
       proc.on('error', () => resolve(false));
-      proc.on('close', (code) => resolve(code === 0));
+      proc.on('close', (code) => {
+        if (code === 0) return resolve(true);
+        if (stderr.includes('failed to map segment') || stderr.includes('error while loading shared libraries')) {
+          const zipPath = path.resolve(process.cwd(), 'bin/yt-dlp-zip');
+          if (fs.existsSync(zipPath)) {
+            const pyProc = spawn('python3', [zipPath, '--version'], { env: getYtDlpEnv() });
+            pyProc.on('close', (pyCode) => resolve(pyCode === 0));
+            pyProc.on('error', () => resolve(false));
+            return;
+          }
+        }
+        resolve(false);
+      });
     });
   }
 
@@ -287,6 +324,87 @@ export class YtDlpService {
     return common;
   }
 
+function parseExtractionJson(rawJson: string): YtDlpExtractionResult | null {
+  try {
+    const raw = JSON.parse(rawJson.trim());
+    const candidateFormats: VideoFormat[] = [];
+    const rawFormats: YtDlpFormatRaw[] = Array.isArray(raw.formats) ? raw.formats : [];
+
+    for (const rf of rawFormats) {
+      // Filter out storyboard thumbnails, mhtml fragments, or formats without URLs
+      if (rf.format_id?.startsWith('sb') || rf.protocol === 'mhtml' || rf.ext === 'mhtml') continue;
+      if (!rf.url) continue;
+
+      const isAudioOnly = rf.acodec && rf.acodec !== 'none' && (!rf.vcodec || rf.vcodec === 'none');
+      if (isAudioOnly) continue; // Audio handled separately as MP3
+
+      const isVideoOnly = rf.vcodec && rf.vcodec !== 'none' && (!rf.acodec || rf.acodec === 'none');
+
+      // Robust height resolution
+      let height = rf.height || 0;
+      if (!height && rf.width && rf.width > 0) {
+        height = rf.width === 1920 ? 1080 : Math.round((rf.width * 9) / 16);
+      }
+      if (!height && rf.resolution) {
+        const match = rf.resolution.match(/(\d+)\s*[xX*×]\s*(\d+)/);
+        if (match) {
+          height = Math.min(parseInt(match[1], 10), parseInt(match[2], 10));
+        }
+      }
+      if (!height && (rf.format_note || rf.format)) {
+        const match = `${rf.format_note || ''} ${rf.format || ''}`.match(/(\d{3,4})\s*p?/i);
+        if (match) {
+          height = parseInt(match[1], 10);
+        }
+      }
+
+      // Exclude micro thumbnails below 144p
+      if (height < 144) continue;
+
+      const sizeBytes = rf.filesize || rf.filesize_approx;
+      let filesizeFormatted: string | undefined;
+      if (sizeBytes && sizeBytes > 0) {
+        filesizeFormatted = `${(sizeBytes / (1024 * 1024)).toFixed(1)} MB`;
+      } else if (raw.duration && (rf.tbr || 0) > 0) {
+        const estimatedBytes = Math.round(((rf.tbr! * 1000) / 8) * raw.duration);
+        filesizeFormatted = `~${(estimatedBytes / (1024 * 1024)).toFixed(1)} MB`;
+      }
+
+      const standardRes = rf.resolution || (rf.width && rf.height ? `${rf.width}x${rf.height}` : `${Math.round((height * 16) / 9)}x${height}`);
+
+      candidateFormats.push({
+        id: `ytdlp-${rf.format_id || height}-${height}p`,
+        format: 'MP4',
+        quality: `${height}p`,
+        resolution: standardRes,
+        height,
+        url: rf.url,
+        filesize: sizeBytes,
+        filesizeFormatted,
+        hasAudio: !isVideoOnly,
+        hasVideo: true,
+        isHd: height >= 720,
+        mediaType: 'video',
+      });
+    }
+
+    // Deduplicate by effective height and sort in ASCENDING order (lowest to highest)
+    const deduplicated = deduplicateAndSortVideoFormats(candidateFormats);
+
+    return {
+      id: raw.id,
+      title: raw.title || null,
+      description: raw.description || null,
+      uploader: raw.uploader || raw.channel || null,
+      thumbnail: raw.thumbnail || null,
+      duration: typeof raw.duration === 'number' ? Math.round(raw.duration) : undefined,
+      formats: deduplicated,
+    };
+  } catch {
+    return null;
+  }
+}
+
   /**
    * Extracts structured video metadata and format variants from a URL using yt-dlp.
    */
@@ -322,10 +440,7 @@ export class YtDlpService {
       let timer: NodeJS.Timeout | null = null;
 
       const proc = spawn(binary, args, {
-        env: {
-          ...process.env,
-          PYTHONWARNINGS: 'ignore',
-        },
+        env: getYtDlpEnv(),
       });
 
       timer = setTimeout(() => {
@@ -352,6 +467,39 @@ export class YtDlpService {
         if (timer) clearTimeout(timer);
 
         if (code !== 0 || !stdoutData.trim()) {
+          // If PyInstaller failed due to shared library mapping on noexec host, fallback to python3 zipapp
+          const isMmapError =
+            stderrData.includes('failed to map segment') ||
+            stderrData.includes('error while loading shared libraries');
+          const zipPath = path.resolve(process.cwd(), 'bin/yt-dlp-zip');
+          if (isMmapError && fs.existsSync(zipPath)) {
+            console.warn('[yt-dlp extractInfo] PyInstaller shared library blocked by OS; retrying via python3 zipapp...');
+            const pyProc = spawn('python3', [zipPath, ...args], { env: getYtDlpEnv() });
+            let pyOut = '';
+            let pyErr = '';
+            pyProc.stdout.on('data', (c) => { pyOut += c.toString(); });
+            pyProc.stderr.on('data', (c) => { pyErr += c.toString(); });
+            pyProc.on('close', (pyCode) => {
+              if (pyCode === 0 && pyOut.trim()) {
+                resolve(parseExtractionJson(pyOut));
+                return;
+              }
+              const isAuthRetry = /age-restricted|requires authentication|cookies-from-browser|--cookies for the authentication|without being logged-in|login to view|log in to view|sign in to view|account authentication/i.test(pyErr);
+              if (isAuthRetry) {
+                resolve({
+                  formats: [],
+                  isAuthRequired: true,
+                  errorMessage:
+                    'This video is age-restricted and requires authentication. Only publicly accessible videos can be processed without login.',
+                });
+                return;
+              }
+              resolve(null);
+            });
+            pyProc.on('error', () => resolve(null));
+            return;
+          }
+
           const isAuth = /age-restricted|requires authentication|cookies-from-browser|--cookies for the authentication|without being logged-in|login to view|log in to view|sign in to view|account authentication/i.test(stderrData);
           if (isAuth) {
             resolve({
@@ -375,84 +523,7 @@ export class YtDlpService {
           return;
         }
 
-        try {
-          const raw = JSON.parse(stdoutData.trim());
-          const candidateFormats: VideoFormat[] = [];
-          const rawFormats: YtDlpFormatRaw[] = Array.isArray(raw.formats) ? raw.formats : [];
-
-          for (const rf of rawFormats) {
-            // Filter out storyboard thumbnails, mhtml fragments, or formats without URLs
-            if (rf.format_id?.startsWith('sb') || rf.protocol === 'mhtml' || rf.ext === 'mhtml') continue;
-            if (!rf.url) continue;
-
-            const isAudioOnly = rf.acodec && rf.acodec !== 'none' && (!rf.vcodec || rf.vcodec === 'none');
-            if (isAudioOnly) continue; // Audio handled separately as MP3
-
-            const isVideoOnly = rf.vcodec && rf.vcodec !== 'none' && (!rf.acodec || rf.acodec === 'none');
-
-            // Robust height resolution
-            let height = rf.height || 0;
-            if (!height && rf.width && rf.width > 0) {
-              height = rf.width === 1920 ? 1080 : Math.round((rf.width * 9) / 16);
-            }
-            if (!height && rf.resolution) {
-              const match = rf.resolution.match(/(\d+)\s*[xX*×]\s*(\d+)/);
-              if (match) {
-                height = Math.min(parseInt(match[1], 10), parseInt(match[2], 10));
-              }
-            }
-            if (!height && (rf.format_note || rf.format)) {
-              const match = `${rf.format_note || ''} ${rf.format || ''}`.match(/(\d{3,4})\s*p?/i);
-              if (match) {
-                height = parseInt(match[1], 10);
-              }
-            }
-
-            // Exclude micro thumbnails below 144p
-            if (height < 144) continue;
-
-            const sizeBytes = rf.filesize || rf.filesize_approx;
-            let filesizeFormatted: string | undefined;
-            if (sizeBytes && sizeBytes > 0) {
-              filesizeFormatted = `${(sizeBytes / (1024 * 1024)).toFixed(1)} MB`;
-            } else if (raw.duration && (rf.tbr || 0) > 0) {
-              const estimatedBytes = Math.round(((rf.tbr! * 1000) / 8) * raw.duration);
-              filesizeFormatted = `~${(estimatedBytes / (1024 * 1024)).toFixed(1)} MB`;
-            }
-
-            const standardRes = rf.resolution || (rf.width && rf.height ? `${rf.width}x${rf.height}` : `${Math.round((height * 16) / 9)}x${height}`);
-
-            candidateFormats.push({
-              id: `ytdlp-${rf.format_id || height}-${height}p`,
-              format: 'MP4',
-              quality: `${height}p`,
-              resolution: standardRes,
-              height,
-              url: rf.url,
-              filesize: sizeBytes,
-              filesizeFormatted,
-              hasAudio: !isVideoOnly,
-              hasVideo: true,
-              isHd: height >= 720,
-              mediaType: 'video',
-            });
-          }
-
-          // Deduplicate by effective height and sort in ASCENDING order (lowest to highest)
-          const deduplicated = deduplicateAndSortVideoFormats(candidateFormats);
-
-          resolve({
-            id: raw.id,
-            title: raw.title || null,
-            description: raw.description || null,
-            uploader: raw.uploader || raw.channel || null,
-            thumbnail: raw.thumbnail || null,
-            duration: typeof raw.duration === 'number' ? Math.round(raw.duration) : undefined,
-            formats: deduplicated,
-          });
-        } catch {
-          resolve(null);
-        }
+        resolve(parseExtractionJson(stdoutData));
       });
     });
   }
@@ -608,8 +679,10 @@ export class YtDlpService {
       url,
     ];
 
+    const env = getYtDlpEnv();
+
     return new Promise((resolve, reject) => {
-      const proc = spawn(binary, args);
+      const proc = spawn(binary, args, { env });
       let stderrOutput = '';
       let settled = false;
 
@@ -673,6 +746,53 @@ export class YtDlpService {
             );
           if (matched.length > 0) {
             createdFile = path.join(outputDir, matched[0]);
+          }
+        }
+
+        // If no file found, check for shared library mapping errors on noexec host and retry via python3 zipapp
+        if (!createdFile || !fs.existsSync(createdFile)) {
+          const isMmapError =
+            stderrOutput.includes('failed to map segment') ||
+            stderrOutput.includes('error while loading shared libraries');
+          const zipPath = path.resolve(process.cwd(), 'bin/yt-dlp-zip');
+          if (isMmapError && fs.existsSync(zipPath)) {
+            console.warn('[yt-dlp downloadToLocalFile] PyInstaller shared library blocked by OS; retrying via python3 zipapp...');
+            try {
+              await new Promise<void>((resRetry) => {
+                const retryProc = spawn('python3', [zipPath, ...args], { env });
+                retryProc.stdout?.on('data', (c) => {
+                  const text = c.toString();
+                  if (text.includes('[download]')) onStageChange?.('downloading');
+                  else if (text.includes('[Merger]') || text.includes('ffmpeg') || text.includes('Merging')) onStageChange?.('finalizing');
+                });
+                retryProc.stderr?.on('data', (c) => {
+                  stderrOutput += c.toString();
+                  const text = c.toString();
+                  if (text.includes('[download]')) onStageChange?.('downloading');
+                  else if (text.includes('[Merger]') || text.includes('ffmpeg') || text.includes('Merging')) onStageChange?.('finalizing');
+                });
+                retryProc.on('close', () => resRetry());
+                retryProc.on('error', () => resRetry());
+              });
+
+              if (fs.existsSync(expectedMp4)) {
+                createdFile = expectedMp4;
+              } else {
+                const matched = fs
+                  .readdirSync(outputDir)
+                  .filter(
+                    (f) =>
+                      f.startsWith(uniqueId) &&
+                      !f.endsWith('.part') &&
+                      !f.endsWith('.ytdl') &&
+                      !f.includes('.temp.') &&
+                      !/\.f\d+\./.test(f)
+                  );
+                if (matched.length > 0) {
+                  createdFile = path.join(outputDir, matched[0]);
+                }
+              }
+            } catch {}
           }
         }
 
@@ -774,7 +894,7 @@ export class YtDlpService {
 
           try {
             await new Promise<void>((resAudio) => {
-              const audioProc = spawn(binary, audioArgs);
+              const audioProc = spawn(binary, audioArgs, { env });
               audioProc.on('close', () => resAudio());
               audioProc.on('error', () => resAudio());
             });
@@ -807,7 +927,7 @@ export class YtDlpService {
                 '-movflags',
                 '+faststart',
                 mergedMp4,
-              ]);
+              ], { env });
 
               if (fs.existsSync(mergedMp4) && fs.statSync(mergedMp4).size > 0) {
                 const mergedProbe = await probeMediaFile(mergedMp4);
@@ -842,7 +962,7 @@ export class YtDlpService {
 
           try {
             await new Promise<void>((resFallback) => {
-              const fbProc = spawn(binary, fallbackArgs);
+              const fbProc = spawn(binary, fallbackArgs, { env });
               fbProc.on('close', () => resFallback());
               fbProc.on('error', () => resFallback());
             });

@@ -6,14 +6,30 @@ import { AppError } from '../middleware/errorHandler.js';
 import { YtDlpService } from './ytDlpService.js';
 import { getFfmpegBinary } from '../utils/mediaProbe.js';
 
-const CACHE_DIR = '/tmp/clipfetch';
-const ALLOWED_MP3_BITRATES = [48, 128, 320] as const;
-
-if (!fs.existsSync(CACHE_DIR)) {
+function resolveCacheDir(): string {
+  if (process.env.CACHE_DIR) return process.env.CACHE_DIR;
   try {
-    fs.mkdirSync(CACHE_DIR, { recursive: true });
-  } catch {}
+    const defaultTmp = '/tmp/clipfetch';
+    if (!fs.existsSync(defaultTmp)) {
+      fs.mkdirSync(defaultTmp, { recursive: true });
+    }
+    const testFile = path.join(defaultTmp, `.probe_${Date.now()}`);
+    fs.writeFileSync(testFile, '1');
+    fs.unlinkSync(testFile);
+    return defaultTmp;
+  } catch {
+    const fallback = path.resolve(process.cwd(), '.tmp/clipfetch');
+    if (!fs.existsSync(fallback)) {
+      try {
+        fs.mkdirSync(fallback, { recursive: true });
+      } catch {}
+    }
+    return fallback;
+  }
 }
+
+const CACHE_DIR = resolveCacheDir();
+const ALLOWED_MP3_BITRATES = [48, 128, 320] as const;
 
 export function normalizeMp3Bitrate(bitrateKbps?: number): number {
   if (typeof bitrateKbps === 'number' && ALLOWED_MP3_BITRATES.includes(bitrateKbps as 48 | 128 | 320)) {

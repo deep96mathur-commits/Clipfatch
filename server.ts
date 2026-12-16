@@ -13,6 +13,17 @@ dotenv.config();
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+// Ensure local .tmp directory exists and is used as TMPDIR for PyInstaller and FFmpeg
+const localTmpDir = path.resolve(__dirname, '.tmp');
+if (!fs.existsSync(localTmpDir)) {
+  try {
+    fs.mkdirSync(localTmpDir, { recursive: true });
+  } catch {}
+}
+process.env.TMPDIR = localTmpDir;
+process.env.TEMP = localTmpDir;
+process.env.TMP = localTmpDir;
+
 // Dev server must run on port 3000 in AI Studio environment
 const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
 const isProd = process.env.NODE_ENV === 'production';

@@ -1,7 +1,7 @@
 import { ApiResponse, VideoInfo, VideoFormat } from '../types/index.ts';
 
-// Always use relative API endpoints ("/api/...") to guarantee same-domain first-party requests
-export const API_BASE_URL = '';
+// Use relative API endpoints ("/api/...") by default or VITE_API_BASE_URL if configured for live production
+export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
 
 // FIX 2: longer timeout to allow for server cold starts plus video extraction
 const ANALYZE_TIMEOUT_MS = 60000;
