@@ -1,7 +1,20 @@
 import { ApiResponse, VideoInfo, VideoFormat } from '../types/index.ts';
 
 // Use relative API endpoints ("/api/...") by default or VITE_API_BASE_URL if configured for live production
-export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
+function getApiBaseUrl(): string {
+    const metaObj = (typeof import.meta !== 'undefined' ? (import.meta as unknown as { env?: { VITE_API_BASE_URL?: string } }) : null);
+    if (metaObj?.env?.VITE_API_BASE_URL) {
+      return metaObj.env.VITE_API_BASE_URL.replace(/\/+$/, '');
+    }
+  try {
+    if (typeof process !== 'undefined' && process.env?.VITE_API_BASE_URL) {
+      return process.env.VITE_API_BASE_URL.replace(/\/+$/, '');
+    }
+  } catch {}
+  return '';
+}
+
+export const API_BASE_URL = getApiBaseUrl();
 
 // FIX 2: longer timeout to allow for server cold starts plus video extraction
 const ANALYZE_TIMEOUT_MS = 60000;

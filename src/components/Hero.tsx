@@ -146,46 +146,23 @@ export const Hero = forwardRef<HeroHandle, HeroProps>(({
         </p>
 
         {/* Interactive Sample Triggers */}
-        <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 mb-8">
-          {(sampleLinks || [
-            {
-              label: 'Facebook Reel',
-              url: 'https://www.facebook.com/reel/10158792070386729',
-              icon: 'f',
-              bg: 'bg-[#1877F2]',
-            },
-            {
-              label: 'Instagram Reel',
-              url: 'https://www.instagram.com/reel/C8xyzSAMPLE/',
-              icon: 'ig',
-              bg: 'bg-gradient-to-tr from-amber-500 via-rose-500 to-purple-600',
-            },
-            {
-              label: 'X (Twitter) Clip',
-              url: 'https://twitter.com/NASA/status/1800000000000000000',
-              icon: '𝕏',
-              bg: 'bg-black',
-            },
-            {
-              label: 'Facebook Watch',
-              url: 'https://www.facebook.com/watch/?v=10158792070386729',
-              icon: 'f',
-              bg: 'bg-[#1877F2]',
-            },
-          ]).map((sample) => (
-            <button
-              key={sample.label}
-              type="button"
-              onClick={() => handleSampleClick(sample.url)}
-              className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-blue-500 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 shadow-2xs hover:shadow-xs transition-all cursor-pointer group"
-            >
-              <div className={`w-4 h-4 rounded-full ${sample.bg} text-white flex items-center justify-center font-bold text-[10px]`}>
-                {sample.icon}
-              </div>
-              <span>{sample.label}</span>
-            </button>
-          ))}
-        </div>
+        {sampleLinks && sampleLinks.length > 0 && (
+          <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 mb-8">
+            {sampleLinks.map((sample) => (
+              <button
+                key={sample.label}
+                type="button"
+                onClick={() => handleSampleClick(sample.url)}
+                className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-blue-500 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 shadow-2xs hover:shadow-xs transition-all cursor-pointer group"
+              >
+                <div className={`w-4 h-4 rounded-full ${sample.bg} text-white flex items-center justify-center font-bold text-[10px]`}>
+                  {sample.icon}
+                </div>
+                <span>{sample.label}</span>
+              </button>
+            ))}
+          </div>
+        )}
 
         {/* Input Bar Form with WebMCP tool declarations */}
         <form

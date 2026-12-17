@@ -10,34 +10,28 @@ export function renderPageMarkdown(rawPath: string): string {
   switch (urlPath) {
     case '/facebook-downloader':
     case '/facebook':
-      return `# Facebook Video Downloader | ClipFatch
+      return `# Facebook Video Downloader Online – Download Facebook Videos | ClipFatch
 
-> Download Facebook Reels, Watch videos, and public clips in 1080p, 720p HD MP4 or extract 320 kbps MP3 audio with ClipFatch.
+> The ultimate facebook video downloader online - download facebook videos, Reels, and Watch clips in 1080p Full HD MP4 or extract 320 kbps MP3 without watermark. Free, fast, and no app needed.
 
 ## Overview
-ClipFatch Facebook Downloader is an online utility to save public Facebook videos directly to your device without installing software or registering an account.
+ClipFatch is the premier **facebook video downloader** and **facebook reels video downloader** designed to save public Facebook media directly in your browser without requiring a **facebook video downloader app** or third-party **facebook video downloader apk**.
 
-## Features
-- **Full HD Resolution**: Supports 1080p, 720p HD, and 480p SD MP4 formats.
-- **Audio Extraction**: Convert Facebook videos to MP3 audio (48, 128, 320 kbps).
-- **Synchronized Streams**: Merges high-definition video and audio streams seamlessly.
-- **Cross-Platform**: Works on Android, iPhone, Windows, Mac, and Linux browsers.
+## Key Capabilities
+- **facebook video download without watermark**: Clean, original MP4 video streams without logos or branding.
+- **facebook reels video download**: High-speed vertical reel saving for mobile gallery and desktop.
+- **facebook video to audio download**: Extract 320 kbps, 128 kbps, or 48 kbps MP3 via our built-in **converter facebook video download** engine.
+- **www facebook video downloader**: Browser-based **facebook video downloader chrome** alternative running on desktop and mobile.
+- **facebook video download online free**: 100% free with no subscription and no user account.
 
-## How to Download Facebook Videos
-1. Open Facebook and locate the public video, Reel, or Watch clip.
-2. Click "Share" and copy the video URL.
-3. Paste the URL into the ClipFatch search box at https://clipfatch.com/facebook-downloader.
-4. Click "Get Video" to inspect the stream and select your preferred quality.
-5. Click "Download" to save the MP4 or MP3 file.
+## How to download video from facebook in 3 Steps
+1. **facebook video download link copy**: Open Facebook, tap "Share", and choose "Copy Link" (supports **facebook download video copy link** and **facebook copy link video download**).
+2. **facebook video download through link**: Paste the link into the **www facebook video downloader** at https://clipfatch.com/facebook-downloader.
+3. **Save Video or Audio**: Choose 1080p, 720p, or 480p MP4, or select **facebook video audio download** to save MP3.
 
-## Supported Facebook Link Types
-- Facebook Watch: \`https://www.facebook.com/watch/?v=...\`
-- Facebook Reels: \`https://www.facebook.com/reel/...\`
-- User Video Posts: \`https://www.facebook.com/{user}/videos/{id}\`
-- Short Links: \`https://fb.watch/{id}\`
-
-## Legal Notice
-Download only public videos that you have permission or rights to save. ClipFatch does not support private profiles or copyrighted material without creator authorization.
+## Supported Content & Restrictions
+- Supports Facebook Watch, Reels, public page videos, and completed Facebook Live broadcasts (**download facebook live video**).
+- Private content notice: ClipFatch only accesses publicly shared videos. We do not support **facebook private video download** or **download private facebook videos** behind login walls.
 
 ---
 [Home](https://clipfatch.com/) | [Instagram Downloader](https://clipfatch.com/instagram-downloader) | [X Downloader](https://clipfatch.com/x-downloader) | [Terms](https://clipfatch.com/terms) | [Privacy](https://clipfatch.com/privacy)
@@ -45,33 +39,30 @@ Download only public videos that you have permission or rights to save. ClipFatc
 
     case '/instagram-downloader':
     case '/instagram':
-      return `# Instagram Reels Downloader | ClipFatch
+      return `# Instagram Video Downloader – Download Instagram Reels, Videos & Stories Online | ClipFatch
 
-> Save Instagram Reels, clips, and video posts in crystal-clear MP4 HD or extract MP3 audio. Free, anonymous, and no watermark.
+> Download Instagram Reels, videos, and publicly accessible content online for free with ClipFatch. Copy and paste an Instagram link to access available video download options.
 
 ## Overview
-ClipFatch Instagram Downloader allows creators and users to save their favorite public Instagram Reels and video posts in native quality without watermarks.
+ClipFatch is the premier **online Instagram video downloader** to **download Instagram video** files, reels, and stories in high-definition MP4 without watermark or app installation.
 
-## Key Features
-- **No Watermarks**: Download original clean video files directly from CDN streams.
-- **High Bitrate MP3**: Extract background tracks or speech in 320 kbps MP3 format.
-- **Instant Stream Preview**: Test-play the video in your browser before saving.
-- **Safe & Anonymous**: No Instagram login, credentials, or session cookies required.
+## Key Capabilities
+- **Download Instagram Videos Online Free**: Save public Reels, posts, and videos in 1080p Full HD MP4.
+- **Instagram Reels Video Downloader**: Clean vertical 9:16 video extraction for mobile gallery and desktop.
+- **Download Instagram Videos Without Watermark**: Zero logos, watermarks, or overlays added (**Instagram video download without logo**).
+- **Instagram Video Downloader HD and 4K**: Native source resolution up to 1080p without compression loss.
+- **Download Instagram Videos in MP4 Format**: Universally compatible H.264/AAC format.
+- **Instagram Story Video Downloader**: Save public stories and status updates before they expire.
+- **Instagram Video to MP3 and Audio Download**: Extract crystal-clear 320 kbps MP3 soundtracks (**Instagram video download with music**).
+- **Instagram Video Downloader for Mobile and Desktop**: Works natively in Chrome and Safari without APKs.
 
-## How to Download Instagram Reels
-1. Open the Instagram app or website and open the public Reel or video.
-2. Tap the three dots (or paper airplane share icon) and choose "Copy Link".
-3. Paste the link at https://clipfatch.com/instagram-downloader.
-4. Click "Get Video" to generate download links.
-5. Tap Download to save the video to your camera roll or downloads folder.
+## How to Download Instagram Videos Using a Link
+1. **Copy Link**: Open Instagram, tap Share, and select "Copy Link" (**Instagram link video download**).
+2. **Paste Link**: Paste the URL into the **Instagram video download website** at https://clipfatch.com/instagram-downloader.
+3. **Save Video or Audio**: Click "Get Video" and download your MP4 video or MP3 audio file.
 
-## Supported Link Formats
-- Reels: \`https://www.instagram.com/reel/{code}/\`
-- Video Posts: \`https://www.instagram.com/p/{code}/\`
-- Instagram TV: \`https://www.instagram.com/tv/{code}/\`
-
-## Policy & Permissions
-Only publicly accessible Instagram content is supported. Private accounts and expiring Stories are not supported.
+## Restrictions & Privacy Policy
+Only publicly accessible Instagram content is supported. ClipFatch cannot bypass Instagram privacy restrictions or access private content without authorization.
 
 ---
 [Home](https://clipfatch.com/) | [Facebook Downloader](https://clipfatch.com/facebook-downloader) | [X Downloader](https://clipfatch.com/x-downloader) | [Terms](https://clipfatch.com/terms) | [Privacy](https://clipfatch.com/privacy)

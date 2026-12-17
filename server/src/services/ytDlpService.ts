@@ -155,6 +155,87 @@ export function runLoggedProcess(
   });
 }
 
+function parseExtractionJson(rawJson: string): YtDlpExtractionResult | null {
+  try {
+    const raw = JSON.parse(rawJson.trim());
+    const candidateFormats: VideoFormat[] = [];
+    const rawFormats: YtDlpFormatRaw[] = Array.isArray(raw.formats) ? raw.formats : [];
+
+    for (const rf of rawFormats) {
+      // Filter out storyboard thumbnails, mhtml fragments, or formats without URLs
+      if (rf.format_id?.startsWith('sb') || rf.protocol === 'mhtml' || rf.ext === 'mhtml') continue;
+      if (!rf.url) continue;
+
+      const isAudioOnly = rf.acodec && rf.acodec !== 'none' && (!rf.vcodec || rf.vcodec === 'none');
+      if (isAudioOnly) continue; // Audio handled separately as MP3
+
+      const isVideoOnly = rf.vcodec && rf.vcodec !== 'none' && (!rf.acodec || rf.acodec === 'none');
+
+      // Robust height resolution
+      let height = rf.height || 0;
+      if (!height && rf.width && rf.width > 0) {
+        height = rf.width === 1920 ? 1080 : Math.round((rf.width * 9) / 16);
+      }
+      if (!height && rf.resolution) {
+        const match = rf.resolution.match(/(\d+)\s*[xX*×]\s*(\d+)/);
+        if (match) {
+          height = Math.min(parseInt(match[1], 10), parseInt(match[2], 10));
+        }
+      }
+      if (!height && (rf.format_note || rf.format)) {
+        const match = `${rf.format_note || ''} ${rf.format || ''}`.match(/(\d{3,4})\s*p?/i);
+        if (match) {
+          height = parseInt(match[1], 10);
+        }
+      }
+
+      // Exclude micro thumbnails below 144p
+      if (height < 144) continue;
+
+      const sizeBytes = rf.filesize || rf.filesize_approx;
+      let filesizeFormatted: string | undefined;
+      if (sizeBytes && sizeBytes > 0) {
+        filesizeFormatted = `${(sizeBytes / (1024 * 1024)).toFixed(1)} MB`;
+      } else if (raw.duration && (rf.tbr || 0) > 0) {
+        const estimatedBytes = Math.round(((rf.tbr! * 1000) / 8) * raw.duration);
+        filesizeFormatted = `~${(estimatedBytes / (1024 * 1024)).toFixed(1)} MB`;
+      }
+
+      const standardRes = rf.resolution || (rf.width && rf.height ? `${rf.width}x${rf.height}` : `${Math.round((height * 16) / 9)}x${height}`);
+
+      candidateFormats.push({
+        id: `ytdlp-${rf.format_id || height}-${height}p`,
+        format: 'MP4',
+        quality: `${height}p`,
+        resolution: standardRes,
+        height,
+        url: rf.url,
+        filesize: sizeBytes,
+        filesizeFormatted,
+        hasAudio: !isVideoOnly,
+        hasVideo: true,
+        isHd: height >= 720,
+        mediaType: 'video',
+      });
+    }
+
+    // Deduplicate by effective height and sort in ASCENDING order (lowest to highest)
+    const deduplicated = deduplicateAndSortVideoFormats(candidateFormats);
+
+    return {
+      id: raw.id,
+      title: raw.title || null,
+      description: raw.description || null,
+      uploader: raw.uploader || raw.channel || null,
+      thumbnail: raw.thumbnail || null,
+      duration: typeof raw.duration === 'number' ? Math.round(raw.duration) : undefined,
+      formats: deduplicated,
+    };
+  } catch {
+    return null;
+  }
+}
+
 export class YtDlpService {
   private static findCommandInPath(command: string): string | null {
     const pathEnv = process.env.PATH || '';
@@ -323,87 +404,6 @@ export class YtDlpService {
 
     return common;
   }
-
-function parseExtractionJson(rawJson: string): YtDlpExtractionResult | null {
-  try {
-    const raw = JSON.parse(rawJson.trim());
-    const candidateFormats: VideoFormat[] = [];
-    const rawFormats: YtDlpFormatRaw[] = Array.isArray(raw.formats) ? raw.formats : [];
-
-    for (const rf of rawFormats) {
-      // Filter out storyboard thumbnails, mhtml fragments, or formats without URLs
-      if (rf.format_id?.startsWith('sb') || rf.protocol === 'mhtml' || rf.ext === 'mhtml') continue;
-      if (!rf.url) continue;
-
-      const isAudioOnly = rf.acodec && rf.acodec !== 'none' && (!rf.vcodec || rf.vcodec === 'none');
-      if (isAudioOnly) continue; // Audio handled separately as MP3
-
-      const isVideoOnly = rf.vcodec && rf.vcodec !== 'none' && (!rf.acodec || rf.acodec === 'none');
-
-      // Robust height resolution
-      let height = rf.height || 0;
-      if (!height && rf.width && rf.width > 0) {
-        height = rf.width === 1920 ? 1080 : Math.round((rf.width * 9) / 16);
-      }
-      if (!height && rf.resolution) {
-        const match = rf.resolution.match(/(\d+)\s*[xX*×]\s*(\d+)/);
-        if (match) {
-          height = Math.min(parseInt(match[1], 10), parseInt(match[2], 10));
-        }
-      }
-      if (!height && (rf.format_note || rf.format)) {
-        const match = `${rf.format_note || ''} ${rf.format || ''}`.match(/(\d{3,4})\s*p?/i);
-        if (match) {
-          height = parseInt(match[1], 10);
-        }
-      }
-
-      // Exclude micro thumbnails below 144p
-      if (height < 144) continue;
-
-      const sizeBytes = rf.filesize || rf.filesize_approx;
-      let filesizeFormatted: string | undefined;
-      if (sizeBytes && sizeBytes > 0) {
-        filesizeFormatted = `${(sizeBytes / (1024 * 1024)).toFixed(1)} MB`;
-      } else if (raw.duration && (rf.tbr || 0) > 0) {
-        const estimatedBytes = Math.round(((rf.tbr! * 1000) / 8) * raw.duration);
-        filesizeFormatted = `~${(estimatedBytes / (1024 * 1024)).toFixed(1)} MB`;
-      }
-
-      const standardRes = rf.resolution || (rf.width && rf.height ? `${rf.width}x${rf.height}` : `${Math.round((height * 16) / 9)}x${height}`);
-
-      candidateFormats.push({
-        id: `ytdlp-${rf.format_id || height}-${height}p`,
-        format: 'MP4',
-        quality: `${height}p`,
-        resolution: standardRes,
-        height,
-        url: rf.url,
-        filesize: sizeBytes,
-        filesizeFormatted,
-        hasAudio: !isVideoOnly,
-        hasVideo: true,
-        isHd: height >= 720,
-        mediaType: 'video',
-      });
-    }
-
-    // Deduplicate by effective height and sort in ASCENDING order (lowest to highest)
-    const deduplicated = deduplicateAndSortVideoFormats(candidateFormats);
-
-    return {
-      id: raw.id,
-      title: raw.title || null,
-      description: raw.description || null,
-      uploader: raw.uploader || raw.channel || null,
-      thumbnail: raw.thumbnail || null,
-      duration: typeof raw.duration === 'number' ? Math.round(raw.duration) : undefined,
-      formats: deduplicated,
-    };
-  } catch {
-    return null;
-  }
-}
 
   /**
    * Extracts structured video metadata and format variants from a URL using yt-dlp.

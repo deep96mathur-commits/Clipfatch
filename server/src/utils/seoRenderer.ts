@@ -155,25 +155,25 @@ export const ROUTES_CONFIG: Record<string, RouteSeoConfig> = {
     ],
   },
   '/facebook-downloader': {
-    title: 'Facebook Video Downloader – Download FB Reels & Watch in HD | ClipFatch',
+    title: 'Facebook Video Downloader Online – Download Facebook Videos & Reels | ClipFatch',
     description:
-      'Download Facebook reels, watch videos, and public clips in 1080p Full HD MP4 or convert to 320 kbps MP3 audio with ClipFatch. Fast, free, and secure.',
+      'Facebook video downloader online - download facebook videos, reels, and watch clips in 1080p MP4 or 320 kbps MP3 without watermark. Free, fast, and no app needed.',
     canonical: `${BASE_URL}/facebook-downloader`,
-    ogTitle: 'Facebook Video Downloader – Download FB Reels & Watch in HD | ClipFatch',
+    ogTitle: 'Facebook Video Downloader Online – Download Facebook Videos & Reels | ClipFatch',
     ogDescription:
-      'Download Facebook reels, watch videos, and public clips in 1080p Full HD MP4 or convert to 320 kbps MP3 audio with ClipFatch. Fast, free, and secure.',
+      'Facebook video downloader online - download facebook videos, reels, and watch clips in 1080p MP4 or 320 kbps MP3 without watermark. Free, fast, and no app needed.',
     ogUrl: `${BASE_URL}/facebook-downloader`,
     ogImage: `${BASE_URL}/og-image.png`,
     schemas: [ORGANIZATION_SCHEMA, WEBAPPLICATION_SCHEMA, HOWTO_SCHEMA],
   },
   '/instagram-downloader': {
-    title: 'Instagram Video Downloader – Save Reels & Videos in HD | ClipFatch',
+    title: 'Instagram Video Downloader – Download Reels & Videos Online Free | ClipFatch',
     description:
-      'Save Instagram reels, videos, and clips in original HD MP4 or extract crystal-clear MP3 audio with ClipFatch. Works on iPhone, Android, and PC.',
+      'Download Instagram Reels, videos and publicly accessible content online for free with ClipFatch. Copy and paste an Instagram link to access available video download options.',
     canonical: `${BASE_URL}/instagram-downloader`,
-    ogTitle: 'Instagram Video Downloader – Save Reels & Videos in HD | ClipFatch',
+    ogTitle: 'Instagram Video Downloader – Download Reels & Videos Online Free',
     ogDescription:
-      'Save Instagram reels, videos, and clips in original HD MP4 or extract crystal-clear MP3 audio with ClipFatch. Works on iPhone, Android, and PC.',
+      'Download Instagram Reels, videos and publicly accessible content online for free with ClipFatch. Copy and paste an Instagram link to access available video download options.',
     ogUrl: `${BASE_URL}/instagram-downloader`,
     ogImage: `${BASE_URL}/og-image.png`,
     schemas: [ORGANIZATION_SCHEMA, WEBAPPLICATION_SCHEMA, HOWTO_SCHEMA],
