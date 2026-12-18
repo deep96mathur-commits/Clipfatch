@@ -90,10 +90,10 @@ def get_base_ydl_opts() -> dict:
 
 def format_error(err: Exception) -> tuple[dict, int]:
     msg = str(err).lower()
-    if any(k in msg for k in ["login", "private", "cookies", "rate-limit", "restricted"]):
+    if any(k in msg for k in ["sign in to confirm your age", "confirm your age", "age-restricted", "private video", "account is private"]):
         return {
             "success": False,
-            "detail": "This video is private or the platform requires a login. Only public videos can be saved.",
+            "detail": "This video is private or requires account login. Only public videos can be saved.",
             "error": {"code": "RESTRICTED", "message": "This video is private or requires authentication."}
         }, 422
     if any(k in msg for k in ["unsupported url", "no video", "not found"]):

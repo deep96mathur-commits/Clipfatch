@@ -124,14 +124,14 @@ export const InstagramPage: React.FC<PlatformPageProps> = ({
         onOpenTerms={onOpenTerms}
         badge="Online Instagram Video Downloader"
         title={
-          <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-[1.14] mb-4 text-balance">
-            Instagram Video Downloader{' '}
+          <h1 className="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-[1.12] mb-4 text-balance">
+            Instagram{' '}
             <span className="bg-gradient-to-r from-amber-500 via-rose-500 to-purple-600 bg-clip-text text-transparent">
-              – Download Instagram Reels, Videos &amp; Stories Online
+              Video Downloader
             </span>
           </h1>
         }
-        subtitle="ClipFatch (along with FBDownloader.in tools) helps users download publicly accessible Instagram videos, Reels, and public stories using a copied link. Enjoy an Instagram video download online free in crystal-clear 1080p HD MP4 or extract 320 kbps MP3 without watermark."
+        subtitle={null}
         placeholder="Paste Instagram video, reel, or story link (e.g., https://www.instagram.com/reel/...)"
       />
 

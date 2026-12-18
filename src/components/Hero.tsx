@@ -22,7 +22,7 @@ interface HeroProps {
   isLoading: boolean;
   onOpenTerms: () => void;
   title?: React.ReactNode;
-  subtitle?: string;
+  subtitle?: string | null;
   badge?: string;
   placeholder?: string;
   sampleLinks?: Array<{ label: string; url: string; icon: string; bg: string }>;
@@ -33,11 +33,17 @@ export const Hero = forwardRef<HeroHandle, HeroProps>(({
   isLoading,
   onOpenTerms,
   title,
-  subtitle = 'Paste any public video link from Facebook, Instagram, or X (Twitter). Preview in-browser and save in full 1080p, 720p HD MP4 or high quality MP3 audio.',
+  subtitle,
   badge = 'Universal Social Media Video Downloader & Converter',
   placeholder = 'Paste video URL from Facebook, Instagram, or X (Twitter)...',
   sampleLinks,
 }, ref) => {
+  const effectiveSubtitle =
+    subtitle === null
+      ? null
+      : subtitle !== undefined
+        ? subtitle
+        : 'Paste any public video link from Facebook, Instagram, or X (Twitter). Preview in-browser and save in full 1080p, 720p HD MP4 or high quality MP3 audio.';
   const [url, setUrlState] = useState('');
   const [inputError, setInputError] = useState<string | null>(null);
   const [clipboardNotice, setClipboardNotice] = useState<string | null>(null);
@@ -141,9 +147,11 @@ export const Hero = forwardRef<HeroHandle, HeroProps>(({
         )}
 
         {/* Subtitle */}
-        <p className="max-w-2xl mx-auto text-base sm:text-lg text-slate-600 dark:text-slate-300 mb-8 leading-relaxed text-balance">
-          {subtitle}
-        </p>
+        {effectiveSubtitle ? (
+          <p className="max-w-2xl mx-auto text-base sm:text-lg text-slate-600 dark:text-slate-300 mb-8 leading-relaxed text-balance">
+            {effectiveSubtitle}
+          </p>
+        ) : null}
 
         {/* Interactive Sample Triggers */}
         {sampleLinks && sampleLinks.length > 0 && (

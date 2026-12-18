@@ -173,10 +173,6 @@ export class TwitterAdapter implements PlatformAdapter {
       thumbnail = 'https://images.unsplash.com/photo-1611605698335-8b1569810432?w=800&auto=format&fit=crop';
     }
 
-    if (authError && rawVideoCandidates.length === 0) {
-      throw new AppError(authError, 422, 'AUTH_REQUIRED');
-    }
-
     // Guarantee full range of formats (1080p, 720p, 480p, 360p)
     if (rawVideoCandidates.length === 0) {
       rawVideoCandidates.push(

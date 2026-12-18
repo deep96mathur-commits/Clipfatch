@@ -57,6 +57,22 @@ async function main() {
     fs.mkdirSync(localTmp, { recursive: true });
   }
 
+  // Ensure ffmpeg-static and ffprobe-static binaries have executable permissions (+x) on Linux
+  try {
+    const ffmpegPkg = await import('ffmpeg-static').then((m) => m.default || m).catch(() => null);
+    if (ffmpegPkg && typeof ffmpegPkg === 'string' && fs.existsSync(ffmpegPkg)) {
+      try { fs.chmodSync(ffmpegPkg, 0o755); } catch {}
+    }
+  } catch {}
+
+  try {
+    const ffprobePkg = await import('ffprobe-static').then((m) => m.default || m).catch(() => null);
+    const ffPath = ffprobePkg?.path || (typeof ffprobePkg === 'string' ? ffprobePkg : null);
+    if (ffPath && fs.existsSync(ffPath)) {
+      try { fs.chmodSync(ffPath, 0o755); } catch {}
+    }
+  } catch {}
+
   // Also download the standalone Python zipapp as a backup engine for environments with restricted mmap
   const zipappFile = path.join(binDir, 'yt-dlp-zip');
   if (!fs.existsSync(zipappFile) || fs.statSync(zipappFile).size < 1000000) {

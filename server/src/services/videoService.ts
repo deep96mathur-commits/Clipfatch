@@ -64,7 +64,7 @@ export async function processVideoInfo(rawUrl: string): Promise<VideoInfoResult>
       throw err;
     }
     const msg = (err as Error)?.message || '';
-    if (/age-restricted|requires authentication/i.test(msg)) {
+    if (/sign in to confirm your age|confirm your age|age-restricted/i.test(msg)) {
       throw new AppError(
         'This video is age-restricted and requires authentication. Only publicly accessible videos can be processed without login.',
         422,

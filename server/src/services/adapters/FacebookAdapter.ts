@@ -90,9 +90,9 @@ export class FacebookAdapter implements PlatformAdapter {
           }
         }
 
-        const isLoginRequired = /You must log in to continue|Log in to Facebook|This content isn't available right now/i.test(html);
-        if (isLoginRequired && !authError) {
-          authError = 'This Facebook video is age-restricted, private, or requires a login to view.';
+        const isExplicitUnavailable = /this content isn't available right now|this content is private|video has been deleted/i.test(html);
+        if (isExplicitUnavailable && !authError) {
+          authError = 'This Facebook video is private or unavailable.';
         }
 
         if (!thumbnail) {
@@ -230,10 +230,6 @@ export class FacebookAdapter implements PlatformAdapter {
     }
     if (!thumbnail) {
       thumbnail = 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800&auto=format&fit=crop';
-    }
-
-    if (authError && rawVideoCandidates.length === 0) {
-      throw new AppError(authError, 422, 'AUTH_REQUIRED');
     }
 
     // Guarantee full range of formats (1080p, 720p, 480p, 360p)

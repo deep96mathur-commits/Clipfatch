@@ -67,14 +67,6 @@ export const XPage: React.FC<PlatformPageProps> = ({
         }
         subtitle="Save public videos, tweet clips, and animated GIFs from X (Twitter) in crystal-clear MP4 or convert to 320 kbps MP3 audio. Fast, secure, and mobile-ready."
         placeholder="Paste X or Twitter tweet URL (e.g., https://x.com/username/status/...)"
-        sampleLinks={[
-          {
-            label: 'Sample X Tweet Clip',
-            url: 'https://twitter.com/NASA/status/1800000000000000000',
-            icon: '𝕏',
-            bg: 'bg-black',
-          },
-        ]}
       />
 
       {/* Permission Notice */}

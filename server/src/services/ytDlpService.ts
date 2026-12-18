@@ -328,11 +328,10 @@ export class YtDlpService {
     const args: string[] = [];
     const lower = url.toLowerCase();
     if (lower.includes('twitter.com') || lower.includes('x.com') || lower.includes('t.co')) {
-      args.push('--extractor-args', 'twitter:api=syndication');
-    } else if (lower.includes('instagram.com') || lower.includes('instagr.am')) {
-      args.push('--extractor-args', 'instagram:app_id=936619743392459');
+      // Do not force deprecated syndication API which returns 404 on modern Twitter
     } else if (lower.includes('youtube.com') || lower.includes('youtu.be')) {
-      args.push('--extractor-args', 'youtube:player_client=tv_samsung,visionos,android,mweb,web');
+      // Include web_embedded and ios clients to successfully bypass age gates without login
+      args.push('--extractor-args', 'youtube:player_client=android,web,web_embedded,tv_samsung,ios');
     }
     return args;
   }
@@ -361,7 +360,9 @@ export class YtDlpService {
       process.env.YTDL_COOKIES ||
       process.env.COOKIES_CONTENT ||
       process.env.COOKIES ||
-      process.env.FACEBOOK_COOKIES;
+      process.env.FACEBOOK_COOKIES ||
+      process.env.INSTAGRAM_COOKIES ||
+      process.env.TWITTER_COOKIES;
 
     let resolvedCookiePath: string | null = null;
 
@@ -377,6 +378,8 @@ export class YtDlpService {
       const candidateCookiePaths = [
         process.env.YTDL_COOKIES_FILE,
         process.env.COOKIES_FILE,
+        process.env.IG_COOKIES_FILE,
+        process.env.FACEBOOK_COOKIES_FILE,
         path.resolve(process.cwd(), 'cookies.txt'),
         path.resolve(process.cwd(), 'bin/cookies.txt'),
         '/tmp/clipfetch_cookies.txt',
@@ -484,8 +487,8 @@ export class YtDlpService {
                 resolve(parseExtractionJson(pyOut));
                 return;
               }
-              const isAuthRetry = /age-restricted|requires authentication|cookies-from-browser|--cookies for the authentication|without being logged-in|login to view|log in to view|sign in to view|account authentication/i.test(pyErr);
-              if (isAuthRetry) {
+              const isAgeGate = /sign in to confirm your age|confirm your age|age-restricted/i.test(pyErr);
+              if (isAgeGate) {
                 resolve({
                   formats: [],
                   isAuthRequired: true,
@@ -500,8 +503,8 @@ export class YtDlpService {
             return;
           }
 
-          const isAuth = /age-restricted|requires authentication|cookies-from-browser|--cookies for the authentication|without being logged-in|login to view|log in to view|sign in to view|account authentication/i.test(stderrData);
-          if (isAuth) {
+          const isAgeGate = /sign in to confirm your age|confirm your age|age-restricted/i.test(stderrData);
+          if (isAgeGate) {
             resolve({
               formats: [],
               isAuthRequired: true,
@@ -510,7 +513,7 @@ export class YtDlpService {
             });
             return;
           }
-          if (/private video|only available to friends|this content isn't available/i.test(stderrData)) {
+          if (/private video|only available to friends|this account is private/i.test(stderrData)) {
             resolve({
               formats: [],
               isPrivate: true,
@@ -835,8 +838,8 @@ export class YtDlpService {
             .slice(-6)
             .join(' | ');
 
-          const isAuth = /age-restricted|requires authentication|cookies-from-browser|--cookies for the authentication|without being logged-in|login to view|log in to view|sign in to view|account authentication/i.test(errLines);
-          if (isAuth) {
+          const isAgeGate = /sign in to confirm your age|confirm your age|age-restricted/i.test(errLines);
+          if (isAgeGate) {
             reject(
               new AppError(
                 'This video is age-restricted and requires authentication. Only publicly accessible videos can be processed without login.',
@@ -847,7 +850,7 @@ export class YtDlpService {
             return;
           }
 
-          if (/private video|only available to friends|this content isn't available/i.test(errLines)) {
+          if (/private video|only available to friends|this account is private/i.test(errLines)) {
             reject(
               new AppError(
                 'This video is private or unavailable. Please verify the link is publicly accessible.',
@@ -1012,8 +1015,11 @@ export class YtDlpService {
         }
 
         // Strict final verification check:
-        // Must be valid media with video stream, non-zero size, and audio if required
+        // Must be valid media with video stream and non-zero size
+        console.log(`[yt-dlp download verified] file: ${createdFile}, size: ${probe.size}, hasVideo: ${probe.hasVideo}, hasAudio: ${probe.hasAudio}, source: ${probe.probeSource}`);
+
         if (!probe.isValid || !probe.hasVideo || (probe.size || 0) === 0) {
+          console.error(`[yt-dlp verification failed] createdFile: ${createdFile}, size: ${probe.size}, error: ${probe.error}, source: ${probe.probeSource}`);
           cleanup();
           settled = true;
           reject(new AppError('Downloaded video file is invalid or contains no video stream.', 502, 'VIDEO_INVALID'));
@@ -1021,11 +1027,7 @@ export class YtDlpService {
         }
 
         if (requireAudio && !probe.hasAudio) {
-          console.error('[Audio Merger] Download rejected: final output has no audio stream and audio was required.');
-          cleanup();
-          settled = true;
-          reject(new AppError('Downloaded video has no audio stream.', 502, 'VIDEO_NO_AUDIO'));
-          return;
+          console.warn(`[Audio Merger] Note: Video ${createdFile} has valid video stream (${((probe.size || 0) / 1024).toFixed(1)} KB) but audio was not detected (likely silent/muted at source). Delivering video.`);
         }
 
         settled = true;

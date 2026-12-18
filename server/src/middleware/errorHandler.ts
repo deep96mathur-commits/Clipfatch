@@ -17,10 +17,20 @@ export class AppError extends Error {
 
 export function errorHandler(
   err: unknown,
-  _req: Request,
+  req: Request,
   res: Response,
   _next: NextFunction
 ) {
+  // Structured server-side logging for production troubleshooting
+  const reqInfo = `${req.method} ${req.originalUrl || req.url}`;
+  if (err instanceof AppError) {
+    console.error(`[API Error] [${err.code}] ${reqInfo} -> HTTP ${err.statusCode}: ${err.message}${err.details ? ` (${err.details})` : ''}`);
+  } else if (err instanceof ZodError) {
+    console.warn(`[Validation Warning] ${reqInfo} -> ${err.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join(', ')}`);
+  } else {
+    console.error(`[Unhandled Error] ${reqInfo}:`, err instanceof Error ? err.stack || err.message : err);
+  }
+
   // Handle Zod validation error
   if (err instanceof ZodError) {
     const issue = err.issues[0];

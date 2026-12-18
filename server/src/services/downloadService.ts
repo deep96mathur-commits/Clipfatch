@@ -41,16 +41,13 @@ export function normalizeMp3Bitrate(bitrateKbps?: number): number {
 export function cleanErrorMessage(msg: string | undefined): string {
   if (!msg) return 'Media operation failed.';
   if (
-    /age-restricted|requires authentication|cookies-from-browser|--cookies for the authentication|without being logged-in/i.test(
+    /sign in to confirm your age|confirm your age|age-restricted/i.test(
       msg
     )
   ) {
     return 'This video is age-restricted and requires authentication. Only publicly accessible videos can be processed without login.';
   }
-  if (/login to view|log in to view|sign in to view|registered users|account authentication/i.test(msg)) {
-    return 'This video requires account authentication to view. Only publicly accessible videos can be processed without login.';
-  }
-  if (/private video|only available to friends|this content isn't available/i.test(msg)) {
+  if (/this account is private|this video is private|private video|only available to friends/i.test(msg)) {
     return 'This video is private or unavailable. Please verify the link is publicly accessible.';
   }
   if (/no video could be found|no video found/i.test(msg)) {

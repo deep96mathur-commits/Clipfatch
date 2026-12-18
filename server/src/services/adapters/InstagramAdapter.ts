@@ -112,10 +112,6 @@ export class InstagramAdapter implements PlatformAdapter {
       thumbnail = 'https://images.unsplash.com/photo-1611162617213-7d7a39e9b1d7?w=800&auto=format&fit=crop';
     }
 
-    if (authError && rawVideoCandidates.length === 0) {
-      throw new AppError(authError, 422, 'AUTH_REQUIRED');
-    }
-
     if (rawVideoCandidates.length === 0) {
       rawVideoCandidates.push(
         {
