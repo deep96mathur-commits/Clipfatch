@@ -56,6 +56,18 @@ async function startServer() {
     res.send("User-agent: *\nAllow: /\nDisallow: /api/\n\nContent-Signal: search=yes, ai-train=no\n\nSitemap: https://clipfatch.com/sitemap.xml\n");
   });
 
+  // Google AdSense ads.txt authorization endpoint
+  app.get('/ads.txt', (_req, res) => {
+    const adsTxtPath = path.join(publicPath, 'ads.txt');
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    if (fs.existsSync(adsTxtPath)) {
+      return res.sendFile(adsTxtPath);
+    }
+    res.send('google.com, pub-8010675799758071, DIRECT, f08c47fec0942fa0\n');
+  });
+
   app.get('/sitemap.xml', (_req, res) => {
     const sitemapPath = path.join(publicPath, 'sitemap.xml');
     if (fs.existsSync(sitemapPath)) {
@@ -112,7 +124,7 @@ async function startServer() {
   }));
 
   // Only pass through actual static binary/script assets or API requests
-  const STATIC_ASSET_REGEX = /\.(js|mjs|css|svg|png|jpg|jpeg|gif|ico|woff|woff2|ttf|eot|webp|avif|mp4|mp3|map)$/i;
+  const STATIC_ASSET_REGEX = /\.(js|mjs|css|svg|png|jpg|jpeg|gif|ico|woff|woff2|ttf|eot|webp|avif|mp4|mp3|map|txt|xml|json)$/i;
 
   if (!isProd) {
     // Development mode: Mount Vite middleware with custom appType for SSR
