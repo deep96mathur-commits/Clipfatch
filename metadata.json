@@ -1,6 +1,6 @@
 {
   "name": "ClipFatch - Social Media Video Downloader",
-  "description": "Download public videos, reels, and clips from Facebook, Instagram, and X in HD MP4 or extract 320 kbps MP3 audio with ClipFatch. Free, fast, and secure.",
+  "description": "Download public videos and reels from Facebook, Instagram and X as HD MP4 or MP3 audio with ClipFatch. Free, with no account needed.",
   "requestFramePermissions": [],
   "majorCapabilities": [
     "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"

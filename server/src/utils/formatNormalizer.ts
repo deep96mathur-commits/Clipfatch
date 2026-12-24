@@ -163,7 +163,7 @@ export function generateAudioFormats(
 
     const label =
       kbps === 320
-        ? '320 kbps (Studio MP3)'
+        ? '320 kbps (High Quality MP3)'
         : kbps === 48
           ? '48 kbps (Compact MP3)'
           : '128 kbps (Standard MP3)';

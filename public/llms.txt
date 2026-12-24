@@ -13,17 +13,15 @@ ClipFatch is an independent, privacy-first web utility designed for fast media r
 
 ## Organization & Contact
 
-- **Organization**: ClipFatch Digital Media Inc.
+- **Organization**: ClipFatch
 - **Website**: https://clipfatch.com
-- **Headquarters**: 100 Montgomery St, Suite 1400, San Francisco, CA 94104, United States
-- **Customer Support**: support@clipfatch.com | Phone: +1-800-555-0199
+- **Customer Support**: support@clipfatch.com
 - **DMCA / Copyright Compliance**: dmca@clipfatch.com
-- **Profiles**: [X (@clipfatch)](https://x.com/clipfatch) | [GitHub](https://github.com/clipfatch) | [LinkedIn](https://www.linkedin.com/company/clipfatch)
 
 ## Policies & Compliance
 
 - [Terms of Service](https://clipfatch.com/terms): Conditions of use; users must have explicit rights or permissions to download media.
-- [Privacy Policy](https://clipfatch.com/privacy): Zero-log policy; no video files, personal identifiers, or browsing histories are permanently stored.
+- [Privacy Policy](https://clipfatch.com/privacy): Ephemeral processing; no media files, personal identifiers, or browsing histories are permanently stored.
 - [DMCA Copyright Policy](https://clipfatch.com/dmca): Procedure for copyright owners to report copyright infringement.
 - [About ClipFatch](https://clipfatch.com/about): Mission, technical architecture, and ethical media handling standards.
 - [Contact Support](https://clipfatch.com/contact): Direct assistance, bug reports, and copyright inquiries.

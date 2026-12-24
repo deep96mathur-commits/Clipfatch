@@ -41,6 +41,21 @@ async function startServer() {
   });
   app.use(staticLimiter);
 
+  // Canonical trailing-slash 301 redirect:
+  // Redirect slash URLs to no-slash (e.g. /about/ -> /about), keeping the query string.
+  // Never redirect "/" or "/api/*" routes.
+  app.use((req, res, next) => {
+    if (req.path.length > 1 && req.path.endsWith('/') && !req.path.startsWith('/api')) {
+      const cleanPath = req.path.replace(/\/+$/, '') || '/';
+      const queryString = req.url.slice(req.path.length);
+      return res.redirect(301, cleanPath + queryString);
+    }
+    if (req.query.format === 'markdown' || req.query.format === 'md') {
+      res.setHeader('X-Robots-Tag', 'noindex');
+    }
+    next();
+  });
+
   const publicPath = path.resolve(__dirname, 'public');
 
   // Explicit SEO & Agent static endpoints
@@ -120,6 +135,7 @@ async function startServer() {
   app.use(express.static(publicPath, {
     maxAge: '1d',
     index: false,
+    redirect: false,
     dotfiles: 'allow',
   }));
 
@@ -164,6 +180,7 @@ async function startServer() {
           'Cache-Control': statusCode === 200 ? 'no-cache' : 'no-cache',
           'Vary': 'Accept',
           'Link': AGENT_LINK_HEADER,
+          'X-Robots-Tag': 'noindex',
         }).send(markdown);
       }
 
@@ -193,6 +210,7 @@ async function startServer() {
       maxAge: '1y',
       immutable: true,
       index: false, // Ensure page requests go to SSR handler
+      redirect: false,
       dotfiles: 'allow',
     }));
 
@@ -220,6 +238,7 @@ async function startServer() {
           'Cache-Control': statusCode === 200 ? 'public, max-age=0, must-revalidate' : 'no-cache',
           'Vary': 'Accept',
           'Link': AGENT_LINK_HEADER,
+          'X-Robots-Tag': 'noindex',
         }).send(markdown);
       }
 
@@ -254,6 +273,7 @@ async function startServer() {
       return res.set({
         'Content-Type': 'text/markdown; charset=utf-8',
         'Link': AGENT_LINK_HEADER,
+        'X-Robots-Tag': 'noindex',
       }).send(renderPageMarkdown('/404'));
     }
 

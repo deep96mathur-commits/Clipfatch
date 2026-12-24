@@ -103,13 +103,11 @@ ClipFatch X Downloader provides ultra-fast parsing and downloading of media publ
 ## Our Mission
 We believe users and digital creators should have simple, fast, and secure tools to archive and repurpose publicly accessible multimedia content they have permission to use.
 
-## Corporate Details
-- **Entity**: ClipFatch Digital Media Inc.
+## Service Details
+- **Service**: ClipFatch
 - **Domain**: https://clipfatch.com
-- **Headquarters**: 100 Montgomery St, Suite 1400, San Francisco, CA 94104, United States
-- **Phone**: +1-800-555-0199
-- **Email**: support@clipfatch.com
-- **Verified Profiles**: [X](https://x.com/clipfatch) | [GitHub](https://github.com/clipfatch) | [Facebook](https://www.facebook.com/clipfatch) | [LinkedIn](https://www.linkedin.com/company/clipfatch) | [Crunchbase](https://www.crunchbase.com/organization/clipfatch)
+- **Customer Support**: support@clipfatch.com
+- **DMCA / Copyright Compliance**: dmca@clipfatch.com
 
 ## Core Principles
 1. **Zero Registration**: Users never need to create an account, provide an email, or submit passwords.
@@ -125,15 +123,6 @@ We believe users and digital creators should have simple, fast, and secure tools
 ## Contact Information
 - **Customer Support Email**: support@clipfatch.com
 - **DMCA / Copyright Inquiries**: dmca@clipfatch.com
-- **Toll-Free Phone**: +1-800-555-0199
-- **Mailing Address**:
-  ClipFatch Digital Media Inc.
-  100 Montgomery St, Suite 1400
-  San Francisco, CA 94104
-  United States
-
-## Operating Hours
-- Monday to Friday: 9:00 AM – 6:00 PM PST
 - Urgent DMCA takedown requests are monitored 24/7.
 `;
 
@@ -181,11 +170,9 @@ For privacy questions, email support@clipfatch.com.
 ClipFatch complies with the Digital Millennium Copyright Act (17 U.S.C. § 512).
 
 ## Designated Agent
-- **Entity**: ClipFatch Digital Media Inc.
+- **Service**: ClipFatch
 - **Attention**: DMCA Copyright Agent
 - **Email**: dmca@clipfatch.com
-- **Address**: 100 Montgomery St, Suite 1400, San Francisco, CA 94104, United States
-- **Phone**: +1-800-555-0199
 
 ## Submitting a Takedown Notice
 To submit a valid DMCA notice, please provide:
@@ -266,12 +253,9 @@ ClipFatch is a free, high-speed online video downloader. Simply paste any public
 - **Markdown Alternate**: https://clipfatch.com/?format=markdown
 - **Sitemap**: https://clipfatch.com/sitemap.xml
 
-## Business & Legal Verification
-- **Company**: ClipFatch Digital Media Inc.
-- **Headquarters**: 100 Montgomery St, Suite 1400, San Francisco, CA 94104, US
-- **Telephone**: +1-800-555-0199
+## Contact & Legal Links
 - **Email**: support@clipfatch.com
-- **Verified Profiles**: [X](https://x.com/clipfatch) | [GitHub](https://github.com/clipfatch) | [Facebook](https://www.facebook.com/clipfatch) | [LinkedIn](https://www.linkedin.com/company/clipfatch) | [Crunchbase](https://www.crunchbase.com/organization/clipfatch)
+- **DMCA**: dmca@clipfatch.com
 - [About ClipFatch](https://clipfatch.com/about)
 - [Contact Support](https://clipfatch.com/contact)
 - [Terms of Service](https://clipfatch.com/terms)

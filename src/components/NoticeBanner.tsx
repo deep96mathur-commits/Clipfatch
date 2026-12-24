@@ -29,9 +29,9 @@ export const NoticeBanner: React.FC<NoticeBannerProps> = ({ variant = 'prominent
           <ShieldAlert className="w-5 h-5" />
         </div>
         <div className="space-y-1 text-xs sm:text-sm">
-          <h4 className="font-bold tracking-tight text-amber-900 dark:text-amber-100 flex items-center gap-2">
+          <p className="font-bold tracking-tight text-amber-900 dark:text-amber-100 flex items-center gap-2">
             <span>Important Legal Notice: Permission to Download</span>
-          </h4>
+          </p>
           <p className="text-amber-800/90 dark:text-amber-300/90 leading-relaxed">
             ClipFatch is designed exclusively for downloading public content that you own, have created, or have received explicit permission from the copyright owner to download for personal, offline use. Do not use this tool to infringe copyright or download intellectual property without authorization. Respect creator rights and platform terms of service.
           </p>

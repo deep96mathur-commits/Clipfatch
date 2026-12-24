@@ -19,32 +19,14 @@ const ORGANIZATION_SCHEMA = {
   '@type': 'Organization',
   '@id': `${BASE_URL}/#organization`,
   name: 'ClipFatch',
-  legalName: 'ClipFatch Digital Media Inc.',
   url: BASE_URL,
   logo: `${BASE_URL}/favicon.svg`,
   image: `${BASE_URL}/og-image.png`,
   description: 'Fast, secure social media video downloader and audio converter for Facebook, Instagram, and X.',
-  telephone: '+1-800-555-0199',
   email: 'support@clipfatch.com',
-  address: {
-    '@type': 'PostalAddress',
-    streetAddress: '100 Montgomery St, Suite 1400',
-    addressLocality: 'San Francisco',
-    addressRegion: 'CA',
-    postalCode: '94104',
-    addressCountry: 'US',
-  },
-  sameAs: [
-    'https://x.com/clipfatch',
-    'https://github.com/clipfatch',
-    'https://www.facebook.com/clipfatch',
-    'https://www.linkedin.com/company/clipfatch',
-    'https://www.crunchbase.com/organization/clipfatch',
-  ],
   contactPoint: [
     {
       '@type': 'ContactPoint',
-      telephone: '+1-800-555-0199',
       contactType: 'Customer Support',
       email: 'support@clipfatch.com',
       availableLanguage: ['en'],
@@ -65,14 +47,6 @@ const WEBSITE_SCHEMA = {
   url: BASE_URL,
   name: 'ClipFatch',
   publisher: { '@id': `${BASE_URL}/#organization` },
-  potentialAction: {
-    '@type': 'SearchAction',
-    target: {
-      '@type': 'EntryPoint',
-      urlTemplate: `${BASE_URL}/?url={search_term_string}`,
-    },
-    'query-input': 'required name=search_term_string',
-  },
 };
 
 const WEBAPPLICATION_SCHEMA = {
@@ -99,105 +73,67 @@ const WEBAPPLICATION_SCHEMA = {
   ],
 };
 
-const HOWTO_SCHEMA = {
-  '@type': 'HowTo',
-  name: 'How to Download Social Media Videos with ClipFatch',
-  description: 'Step-by-step instructions for downloading public videos and reels from Facebook, Instagram, and X in Full HD MP4 or MP3 audio.',
-  totalTime: 'PT1M',
-  step: [
-    {
-      '@type': 'HowToStep',
-      name: 'Copy Public Video Link',
-      text: 'Copy the URL of the public video, reel, or clip from Facebook, Instagram, or X (Twitter).',
-      url: `${BASE_URL}/#how-it-works`,
-      position: 1,
-    },
-    {
-      '@type': 'HowToStep',
-      name: 'Paste into ClipFatch',
-      text: 'Paste the link into the search input on ClipFatch and click Get Video.',
-      url: `${BASE_URL}/#how-it-works`,
-      position: 2,
-    },
-    {
-      '@type': 'HowToStep',
-      name: 'Choose Quality & Format',
-      text: 'Select 1080p Full HD, 720p HD, 480p SD MP4 video, or extract 320 kbps MP3 audio.',
-      url: `${BASE_URL}/#formats`,
-      position: 3,
-    },
-    {
-      '@type': 'HowToStep',
-      name: 'Download to Device',
-      text: 'Click Download to save the video directly to your camera roll or downloads folder.',
-      url: `${BASE_URL}/#how-it-works`,
-      position: 4,
-    },
-  ],
-};
-
 export const ROUTES_CONFIG: Record<string, RouteSeoConfig> = {
   '/': {
     title: 'Facebook, Instagram & X Video Downloader | ClipFatch',
     description:
-      'Download public videos, reels, and clips from Facebook, Instagram, and X (Twitter) in HD MP4 or extract 320 kbps MP3 audio with ClipFatch. Free, fast, and secure.',
+      'Download public videos and reels from Facebook, Instagram and X as HD MP4 or MP3 audio with ClipFatch. Free, with no account needed.',
     canonical: `${BASE_URL}/`,
     ogTitle: 'Facebook, Instagram & X Video Downloader | ClipFatch',
     ogDescription:
-      'Download public videos, reels, and clips from Facebook, Instagram, and X (Twitter) in HD MP4 or extract 320 kbps MP3 audio with ClipFatch. Free, fast, and secure.',
+      'Download public videos and reels from Facebook, Instagram and X as HD MP4 or MP3 audio with ClipFatch. Free, with no account needed.',
     ogUrl: `${BASE_URL}/`,
     ogImage: `${BASE_URL}/og-image.png`,
     schemas: [
       ORGANIZATION_SCHEMA,
       WEBSITE_SCHEMA,
       WEBAPPLICATION_SCHEMA,
-      HOWTO_SCHEMA,
     ],
   },
   '/facebook-downloader': {
-    title: 'Facebook Video Downloader Online – Download Facebook Videos & Reels | ClipFatch',
+    title: 'Facebook Video Downloader – Reels & Videos | ClipFatch',
     description:
-      'Facebook video downloader online - download facebook videos, reels, and watch clips in 1080p MP4 or 320 kbps MP3 without watermark. Free, fast, and no app needed.',
+      'Download public Facebook videos, Reels and Watch clips as MP4 or MP3. Free online tool from ClipFatch, no app or account needed.',
     canonical: `${BASE_URL}/facebook-downloader`,
-    ogTitle: 'Facebook Video Downloader Online – Download Facebook Videos & Reels | ClipFatch',
+    ogTitle: 'Facebook Video Downloader – Reels & Videos | ClipFatch',
     ogDescription:
-      'Facebook video downloader online - download facebook videos, reels, and watch clips in 1080p MP4 or 320 kbps MP3 without watermark. Free, fast, and no app needed.',
+      'Download public Facebook videos, Reels and Watch clips as MP4 or MP3. Free online tool from ClipFatch, no app or account needed.',
     ogUrl: `${BASE_URL}/facebook-downloader`,
     ogImage: `${BASE_URL}/og-image.png`,
-    schemas: [ORGANIZATION_SCHEMA, WEBAPPLICATION_SCHEMA, HOWTO_SCHEMA],
+    schemas: [ORGANIZATION_SCHEMA, WEBAPPLICATION_SCHEMA],
   },
   '/instagram-downloader': {
-    title: 'Instagram Video Downloader – Download Reels & Videos Online Free | ClipFatch',
+    title: 'Instagram Video Downloader – Save Reels | ClipFatch',
     description:
-      'Download Instagram Reels, videos and publicly accessible content online for free with ClipFatch. Copy and paste an Instagram link to access available video download options.',
+      'Save public Instagram Reels and videos as MP4 or extract MP3 audio. Free online tool from ClipFatch, no app or account needed.',
     canonical: `${BASE_URL}/instagram-downloader`,
-    ogTitle: 'Instagram Video Downloader – Download Reels & Videos Online Free',
+    ogTitle: 'Instagram Video Downloader – Save Reels | ClipFatch',
     ogDescription:
-      'Download Instagram Reels, videos and publicly accessible content online for free with ClipFatch. Copy and paste an Instagram link to access available video download options.',
+      'Save public Instagram Reels and videos as MP4 or extract MP3 audio. Free online tool from ClipFatch, no app or account needed.',
     ogUrl: `${BASE_URL}/instagram-downloader`,
     ogImage: `${BASE_URL}/og-image.png`,
-    schemas: [ORGANIZATION_SCHEMA, WEBAPPLICATION_SCHEMA, HOWTO_SCHEMA],
+    schemas: [ORGANIZATION_SCHEMA, WEBAPPLICATION_SCHEMA],
   },
   '/x-downloader': {
-    title: 'X (Twitter) Video Downloader – Save X Videos & GIFs in HD | ClipFatch',
+    title: 'X (Twitter) Video Downloader – HD & GIF | ClipFatch',
     description:
       'Download X (formerly Twitter) videos, clips, and GIFs in 1080p or 720p MP4 or MP3 audio with ClipFatch. Fast, safe, and mobile-friendly.',
     canonical: `${BASE_URL}/x-downloader`,
-    ogTitle: 'X (Twitter) Video Downloader – Save X Videos & GIFs in HD | ClipFatch',
+    ogTitle: 'X (Twitter) Video Downloader – HD & GIF | ClipFatch',
     ogDescription:
       'Download X (formerly Twitter) videos, clips, and GIFs in 1080p or 720p MP4 or MP3 audio with ClipFatch. Fast, safe, and mobile-friendly.',
     ogUrl: `${BASE_URL}/x-downloader`,
     ogImage: `${BASE_URL}/og-image.png`,
-    schemas: [ORGANIZATION_SCHEMA, WEBAPPLICATION_SCHEMA, HOWTO_SCHEMA],
+    schemas: [ORGANIZATION_SCHEMA, WEBAPPLICATION_SCHEMA],
   },
   '/about': {
     title: 'About ClipFatch – Free Online Video Downloader',
     description:
-      'Learn about ClipFatch, our mission to deliver fast, safe, and free social media video analysis and HD downloads with zero tracking and no user accounts.',
+      'Learn about ClipFatch, our mission to deliver fast, safe, and free social media video analysis and HD downloads with no user accounts.',
     canonical: `${BASE_URL}/about`,
     ogTitle: 'About ClipFatch – Free Online Video Downloader',
     ogDescription:
-      'Learn about ClipFatch, our mission to deliver fast, safe, and free social media video analysis and HD downloads with zero tracking and no user accounts.',
+      'Learn about ClipFatch, our mission to deliver fast, safe, and free social media video analysis and HD downloads with no user accounts.',
     ogUrl: `${BASE_URL}/about`,
     ogImage: `${BASE_URL}/og-image.png`,
     schemas: [ORGANIZATION_SCHEMA],
@@ -217,11 +153,11 @@ export const ROUTES_CONFIG: Record<string, RouteSeoConfig> = {
   '/privacy': {
     title: 'Privacy Policy | ClipFatch',
     description:
-      'Read the ClipFatch Privacy Policy to understand how we protect your privacy with a strict zero-log policy and ephemeral media processing.',
+      'Read the ClipFatch Privacy Policy to understand how we protect your privacy with ephemeral media processing and transparent data practices.',
     canonical: `${BASE_URL}/privacy`,
     ogTitle: 'Privacy Policy | ClipFatch',
     ogDescription:
-      'Read the ClipFatch Privacy Policy to understand how we protect your privacy with a strict zero-log policy and ephemeral media processing.',
+      'Read the ClipFatch Privacy Policy to understand how we protect your privacy with ephemeral media processing and transparent data practices.',
     ogUrl: `${BASE_URL}/privacy`,
     ogImage: `${BASE_URL}/og-image.png`,
     schemas: [ORGANIZATION_SCHEMA],

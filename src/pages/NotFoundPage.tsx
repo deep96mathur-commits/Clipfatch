@@ -58,8 +58,6 @@ export const NotFoundPage: React.FC<NotFoundPageProps> = ({ onNavigate }) => {
           <a href="/terms" onClick={(e) => { e.preventDefault(); onNavigate('/terms'); }} className="hover:underline">Terms</a>
           <span>·</span>
           <a href="/privacy" onClick={(e) => { e.preventDefault(); onNavigate('/privacy'); }} className="hover:underline">Privacy</a>
-          <span>·</span>
-          <a href="/llms.txt" className="hover:underline font-mono">llms.txt</a>
         </div>
       </div>
     </div>

@@ -34,7 +34,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
           Modern social platforms make it difficult for creators, educators, journalists, and everyday users to backup public content they own or have permission to archive. Many online download tools are clogged with invasive popup advertisements, malware threats, slow queues, or require installing suspicious desktop extensions.
         </p>
         <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
-          ClipFatch was developed to deliver an ad-light, clean, and reliable media extraction experience that runs 100% in your browser. With server-side stream remuxing, you get genuine 1080p Full HD video with synchronized AAC audio and 320 kbps MP3 conversion without ever compromising your digital security.
+          ClipFatch was developed to deliver a clean, dependable media extraction experience. Leveraging backend stream remuxing with FFmpeg, we combine separate video and audio streams into synchronized Full HD MP4 files and extract MP3 audio. Note that conversion fidelity depends on source quality, and 320 kbps encoding does not improve lower-quality source audio.
         </p>
       </section>
 
@@ -45,9 +45,9 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
             <div className="w-12 h-12 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center mb-4">
               <Lock className="w-6 h-6" />
             </div>
-            <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">Zero-Log Privacy</h3>
+            <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">Ephemeral Processing</h3>
             <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-              We do not track your IP address, store downloaded video files permanently, or require user accounts. Media files are processed ephemerally and discarded immediately.
+              We process media ephemerally and do not require user accounts. Temporary files created during transcoding are deleted after delivery.
             </p>
           </div>
           <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-700 text-[11px] font-medium text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">

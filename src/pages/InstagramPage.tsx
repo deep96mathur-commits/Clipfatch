@@ -390,66 +390,7 @@ export const InstagramPage: React.FC<PlatformPageProps> = ({
         </div>
       </section>
 
-      {/* Popular Search Term Cloud for High SEO Relevance */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4" aria-label="Popular search queries">
-        <div className="p-6 sm:p-8 rounded-3xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800">
-          <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white mb-3">
-            Popular Instagram Video Downloader Queries
-          </h2>
-          <div className="flex flex-wrap gap-2">
-            {[
-              'Instagram video downloader',
-              'Instagram video download',
-              'Download Instagram video',
-              'Instagram reels video download',
-              'Instagram video downloader online',
-              'Instagram video download online free',
-              'Instagram reels video downloader',
-              'Instagram video download without watermark',
-              'Instagram video download link',
-              'Instagram video download MP4',
-              'Instagram reel video download',
-              'Instagram story video download',
-              'Instagram reels download video',
-              'Instagram reels video download in gallery',
-              'Instagram status video download',
-              'Instagram post video download',
-              'Instagram video download 4K',
-              'Instagram video download HD',
-              'Instagram video download 1080p',
-              'Instagram video download without logo',
-              'Instagram video download with music',
-              'Instagram video to MP3 download',
-              'Instagram video audio download',
-              'Instagram video download by link',
-              'Instagram link video download',
-              'Download video from Instagram link',
-              'Online Instagram video downloader',
-              'Instagram video downloader Chrome',
-              'Instagram video downloader free',
-              'Instagram video download website',
-              'Instagram video downloader APK',
-              'Instagram video download app',
-              'Instagram video download application free',
-              'Instagram se video download',
-              'Instagram ki video download',
-              'Instagram ke video download',
-              'Instagram video download bina watermark',
-              'Instagram video download for free',
-            ].map((keyword) => (
-              <span
-                key={keyword}
-                className="px-3 py-1 rounded-lg text-xs font-medium bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 shadow-2xs"
-              >
-                {keyword}
-              </span>
-            ))}
-          </div>
-          <p className="mt-4 text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-            ClipFatch offers an efficient way to download publicly accessible Instagram video content. Simply paste your link to download MP4 video or 320 kbps MP3 audio directly to your device.
-          </p>
-        </div>
-      </section>
+
 
       {/* Comprehensive 14-Question FAQ Accordion */}
       <FaqSection

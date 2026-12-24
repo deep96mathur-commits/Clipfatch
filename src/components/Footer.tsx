@@ -42,9 +42,9 @@ export const Footer: React.FC<FooterProps> = ({ onNavClick }) => {
 
           {/* Col 2: Platform Downloaders */}
           <div className="space-y-3">
-            <h4 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
+            <p className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
               Platform Tools
-            </h4>
+            </p>
             <ul className="space-y-2 text-xs sm:text-sm text-slate-600 dark:text-slate-400">
               <li>
                 <a
@@ -91,9 +91,9 @@ export const Footer: React.FC<FooterProps> = ({ onNavClick }) => {
 
           {/* Col 3: Resources & Guides */}
           <div className="space-y-3">
-            <h4 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
+            <p className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
               Quick Resources
-            </h4>
+            </p>
             <ul className="space-y-2 text-xs sm:text-sm text-slate-600 dark:text-slate-400">
               <li>
                 <button
@@ -145,9 +145,9 @@ export const Footer: React.FC<FooterProps> = ({ onNavClick }) => {
 
           {/* Col 4: Trust & Legal */}
           <div className="space-y-3">
-            <h4 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
+            <p className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
               Legal &amp; Compliance
-            </h4>
+            </p>
             <ul className="space-y-2 text-xs sm:text-sm text-slate-600 dark:text-slate-400">
               <li>
                 <a
@@ -155,7 +155,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavClick }) => {
                   onClick={(e) => handleLink('/privacy', e)}
                   className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
                 >
-                  Privacy Policy (Zero Log)
+                  Privacy Policy
                 </a>
               </li>
               <li>

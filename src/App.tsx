@@ -236,9 +236,9 @@ export default function App({ initialPath }: AppProps) {
                 <div className="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 flex items-start gap-3 shadow-xs">
                   <AlertCircle className="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
                   <div className="flex-1">
-                    <h4 className="text-sm font-semibold text-rose-900 dark:text-rose-200">
+                    <p className="text-sm font-semibold text-rose-900 dark:text-rose-200">
                       Could not retrieve video
-                    </h4>
+                    </p>
                     <p className="text-sm text-rose-700 dark:text-rose-300 mt-0.5">
                       {errorMessage}
                     </p>
@@ -282,39 +282,11 @@ export default function App({ initialPath }: AppProps) {
             {/* FAQ Accordion */}
             <FaqSection />
 
-            {/* Popular Searches & Informational SEO Section */}
-            <section className="py-12 bg-white dark:bg-slate-900 border-t border-slate-200/80 dark:border-slate-800" aria-label="Popular searches">
+            {/* Navigation & Informational Resource Links */}
+            <section className="py-12 bg-white dark:bg-slate-900 border-t border-slate-200/80 dark:border-slate-800" aria-label="Resources and legal">
               <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white mb-4">
-                  Popular Video Searches
-                </h2>
-                <div className="flex flex-wrap gap-2.5">
-                  {[
-                    'Facebook video downloader',
-                    'Instagram reels downloader',
-                    'X Twitter video downloader',
-                    'Facebook reels download 1080p',
-                    'Instagram reels without watermark',
-                    'Facebook video to MP3',
-                    'Download video with sound',
-                    'Online MP4 video stream preview',
-                    'Extract 320 kbps MP3 audio',
-                    'Save video to camera roll',
-                  ].map((term) => (
-                    <span
-                      key={term}
-                      className="px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 shadow-2xs"
-                    >
-                      {term}
-                    </span>
-                  ))}
-                </div>
-                <p className="mt-5 text-sm sm:text-base text-slate-600 dark:text-slate-400 leading-relaxed max-w-3xl">
-                  ClipFatch is a free online social media video downloader and audio converter. Save videos and reels in crystal-clear 1080p Full HD, 720p HD, or 480p SD MP4 format, or extract high fidelity 320 kbps MP3 audio. Works seamlessly across Android, iPhone, Mac, Windows, and Linux with no installation required.
-                </p>
-
-                {/* Direct Company, Contact, Legal & Agent Resource Links for Automated Agents and Users */}
-                <div className="mt-8 pt-8 border-t border-slate-100 dark:border-slate-800/80 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 text-sm">
+                {/* Direct Company, Contact & Legal Resource Links */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 text-sm max-w-2xl">
                   <div className="space-y-2">
                     <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                       Company &amp; Verification
@@ -335,14 +307,8 @@ export default function App({ initialPath }: AppProps) {
                           onClick={(e) => { e.preventDefault(); navigateTo('/contact'); }}
                           className="font-medium text-blue-600 dark:text-blue-400 hover:underline inline-flex items-center gap-1"
                         >
-                          Contact Support &amp; Verification
+                          Contact Support
                         </a>
-                      </li>
-                      <li className="text-xs text-slate-500 dark:text-slate-400">
-                        Phone: <a href="tel:+18005550199" className="hover:underline">+1-800-555-0199</a>
-                      </li>
-                      <li className="text-xs text-slate-500 dark:text-slate-400">
-                        Address: 100 Montgomery St, Suite 1400, San Francisco, CA 94104
                       </li>
                     </ul>
                   </div>
@@ -367,7 +333,7 @@ export default function App({ initialPath }: AppProps) {
                           onClick={(e) => { e.preventDefault(); navigateTo('/privacy'); }}
                           className="font-medium text-blue-600 dark:text-blue-400 hover:underline inline-flex items-center gap-1"
                         >
-                          Privacy Policy (Zero Log)
+                          Privacy Policy
                         </a>
                       </li>
                       <li>
@@ -377,38 +343,6 @@ export default function App({ initialPath }: AppProps) {
                           className="font-medium text-blue-600 dark:text-blue-400 hover:underline inline-flex items-center gap-1"
                         >
                           DMCA Copyright Policy
-                        </a>
-                      </li>
-                    </ul>
-                  </div>
-
-                  <div className="space-y-2">
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                      Agent &amp; Machine Interfaces
-                    </h3>
-                    <ul className="space-y-1.5">
-                      <li>
-                        <a
-                          href="/llms.txt"
-                          className="font-mono text-xs text-slate-700 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 hover:underline"
-                        >
-                          /llms.txt (Agent Context)
-                        </a>
-                      </li>
-                      <li>
-                        <a
-                          href="/.well-known/mcp/server-card.json"
-                          className="font-mono text-xs text-slate-700 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 hover:underline"
-                        >
-                          /.well-known/mcp/server-card.json
-                        </a>
-                      </li>
-                      <li>
-                        <a
-                          href="/?format=markdown"
-                          className="font-mono text-xs text-slate-700 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 hover:underline"
-                        >
-                          /?format=markdown (Markdown View)
                         </a>
                       </li>
                     </ul>

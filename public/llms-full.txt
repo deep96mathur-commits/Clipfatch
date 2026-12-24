@@ -27,20 +27,10 @@ ClipFatch solves the problem of cross-device video downloading and audio extract
 
 ## 2. Entity Information & Verification
 
-- **Legal Entity Name**: ClipFatch Digital Media Inc.
 - **Brand Name**: ClipFatch
 - **Official Domain**: https://clipfatch.com
-- **Headquarters**: 100 Montgomery St, Suite 1400, San Francisco, CA 94104, United States
 - **Customer Support**: support@clipfatch.com
-- **Telephone**: +1-800-555-0199
 - **DMCA Agent**: dmca@clipfatch.com
-- **Operating Hours**: Monday - Friday, 9:00 AM - 6:00 PM PST
-- **Verified Directory Links (sameAs)**:
-  - https://x.com/clipfatch
-  - https://github.com/clipfatch
-  - https://www.facebook.com/clipfatch
-  - https://www.linkedin.com/company/clipfatch
-  - https://www.crunchbase.com/organization/clipfatch
 
 ---
 

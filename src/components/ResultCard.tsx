@@ -91,7 +91,7 @@ export const ResultCard: React.FC<ResultCardProps> = ({ video, onReset }) => {
           {
             id: 'audio-320',
             format: 'MP3',
-            quality: '320 kbps (Studio MP3)',
+            quality: '320 kbps (High Quality MP3)',
             url: video.originalUrl,
             audioBitrate: 320,
             filesizeFormatted: `${Math.round(((video.duration || 60) * 320000) / (8 * 1024 * 1024))} MB`,

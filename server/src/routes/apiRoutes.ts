@@ -143,8 +143,8 @@ const handleStreamRequest = async (req: Request, res: Response, next: NextFuncti
 apiRouter.get('/stream', handleStreamRequest);
 apiRouter.get('/video/stream', handleStreamRequest);
 
-// POST /api/analyze - Standard API endpoint for link analysis
-apiRouter.post('/analyze', async (req: Request, res: Response, next: NextFunction) => {
+// POST /api/analyze & /api/video-info - Standard API endpoint for link analysis
+apiRouter.post(['/analyze', '/video-info'], async (req: Request, res: Response, next: NextFunction) => {
   try {
     const validated = videoInfoSchema.parse(req.body);
     const videoData = await processVideoInfo(validated.url);

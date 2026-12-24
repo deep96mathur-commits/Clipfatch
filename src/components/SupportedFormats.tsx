@@ -93,10 +93,10 @@ export const SupportedFormats: React.FC = () => {
                 <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700/60 flex items-start justify-between gap-4">
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="font-bold text-sm text-slate-900 dark:text-white">320 kbps Studio Quality</span>
+                      <span className="font-bold text-sm text-slate-900 dark:text-white">320 kbps (High Quality MP3)</span>
                       <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300">Highest Audio</span>
                     </div>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Maximum bit rate available in MP3. Crystal clear dynamic range, optimal for music &amp; podcasts.</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Maximum bit rate available in MP3. High dynamic range, optimal for music &amp; podcasts (fidelity limited by original source audio).</p>
                   </div>
                   <span className="text-xs font-mono font-medium text-slate-400 shrink-0">~2.4 MB/min</span>
                 </div>
@@ -123,10 +123,10 @@ export const SupportedFormats: React.FC = () => {
                 <div className="p-4 rounded-xl bg-blue-50/50 dark:bg-blue-950/20 border border-blue-200/60 dark:border-blue-900/40">
                   <div className="flex items-center gap-2 text-xs font-semibold text-blue-900 dark:text-blue-200">
                     <ShieldCheck className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-                    <span>Lossless Bitrate Clamping</span>
+                    <span>Optimized Bitrate Muxing</span>
                   </div>
                   <p className="text-[11px] text-blue-800/80 dark:text-blue-300/80 mt-1">
-                    Strict adherence to 320, 128, and 48 kbps guarantees clean header synchronization across legacy car stereos, iOS Music, and Android players.
+                    Standard-compliant encoding at 320, 128, and 48 kbps guarantees clean header synchronization across legacy car stereos, iOS Music, and Android players.
                   </p>
                 </div>
               </div>

@@ -85,14 +85,17 @@ export const FaqSection: React.FC<FaqSectionProps> = ({
           {faqs.map((faq, idx) => {
             const isOpen = openIndex === idx;
             return (
-              <div
+              <details
                 key={idx}
-                className="rounded-2xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 overflow-hidden shadow-xs transition-colors"
+                open={isOpen}
+                className="rounded-2xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 overflow-hidden shadow-xs transition-colors group"
               >
-                <button
-                  type="button"
-                  onClick={() => toggleFaq(idx)}
-                  className="w-full py-4.5 px-6 flex items-center justify-between text-left cursor-pointer gap-4 group"
+                <summary
+                  onClick={(e) => {
+                    e.preventDefault();
+                    toggleFaq(idx);
+                  }}
+                  className="w-full py-4.5 px-6 flex items-center justify-between text-left cursor-pointer gap-4 group list-none [&::-webkit-details-marker]:hidden select-none"
                   aria-expanded={isOpen}
                 >
                   <span className="text-base sm:text-lg font-bold text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
@@ -105,14 +108,12 @@ export const FaqSection: React.FC<FaqSectionProps> = ({
                   >
                     <ChevronDown className="w-4 h-4" />
                   </div>
-                </button>
+                </summary>
 
-                {isOpen && (
-                  <div className="px-6 pb-5 pt-1 text-sm text-slate-600 dark:text-slate-300 leading-relaxed border-t border-slate-100 dark:border-slate-700/60">
-                    {faq.answer}
-                  </div>
-                )}
-              </div>
+                <div className="px-6 pb-5 pt-1 text-sm text-slate-600 dark:text-slate-300 leading-relaxed border-t border-slate-100 dark:border-slate-700/60">
+                  {faq.answer}
+                </div>
+              </details>
             );
           })}
         </div>

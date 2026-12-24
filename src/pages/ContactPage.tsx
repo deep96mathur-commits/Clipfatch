@@ -43,7 +43,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onNavigate }) => {
           <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center mb-3">
             <Mail className="w-5 h-5" />
           </div>
-          <h3 className="font-bold text-slate-900 dark:text-white text-base">Support Email</h3>
+          <p className="font-bold text-slate-900 dark:text-white text-base">Support Email</p>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 mb-2">For technical help and general inquiries:</p>
           <a
             href="mailto:support@clipfatch.com"
@@ -57,7 +57,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onNavigate }) => {
           <div className="w-10 h-10 rounded-xl bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 flex items-center justify-center mb-3">
             <ShieldAlert className="w-5 h-5" />
           </div>
-          <h3 className="font-bold text-slate-900 dark:text-white text-base">DMCA &amp; Copyright</h3>
+          <p className="font-bold text-slate-900 dark:text-white text-base">DMCA &amp; Copyright</p>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 mb-2">Designated takedown requests agent:</p>
           <a
             href="mailto:dmca@clipfatch.com"
@@ -71,7 +71,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onNavigate }) => {
           <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mb-3">
             <Clock className="w-5 h-5" />
           </div>
-          <h3 className="font-bold text-slate-900 dark:text-white text-base">Response Timeline</h3>
+          <p className="font-bold text-slate-900 dark:text-white text-base">Response Timeline</p>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 mb-2">Support Hours:</p>
           <p className="text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-200">
             Monday–Friday (9am–6pm UTC)<br />

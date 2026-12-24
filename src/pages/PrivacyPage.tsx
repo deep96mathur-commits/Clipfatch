@@ -18,7 +18,7 @@ export const PrivacyPage: React.FC<LegalPageProps> = ({ onNavigate }) => {
           Privacy Policy
         </h1>
         <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-          Last Updated: December 11, 2026 · Effective Date: January 1, 2026
+          Last Updated: December 24, 2026 · Effective Date: January 1, 2026
         </p>
       </div>
 
@@ -30,63 +30,118 @@ export const PrivacyPage: React.FC<LegalPageProps> = ({ onNavigate }) => {
         <section className="p-6 sm:p-8 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 shadow-xs space-y-4">
           <div className="flex items-center gap-2.5 text-slate-900 dark:text-white font-bold text-lg">
             <Lock className="w-5 h-5 text-blue-600 dark:text-blue-400" />
-            <h2>1. Our Privacy Commitment: Privacy by Default</h2>
+            <h2>1. Privacy Architecture &amp; No Registration</h2>
           </div>
           <p>
-            At <strong>ClipFatch</strong> ("we", "our", or "us", accessible via <a href="https://clipfatch.com" className="text-blue-600 dark:text-blue-400 underline">clipfatch.com</a>), we strongly believe that user privacy is a fundamental human right. ClipFatch is architected from the ground up as a stateless, privacy-first web application.
+            At <strong>ClipFatch</strong> ("we", "our", or "us", accessible via{' '}
+            <a href="https://clipfatch.com" className="text-blue-600 dark:text-blue-400 underline">
+              clipfatch.com
+            </a>
+            ), we respect user privacy and operate transparent data handling practices.
           </p>
           <p>
-            You do <strong>not</strong> need to register an account, log in with social profiles, provide your name, credit card, phone number, or disclose your email address to use ClipFatch.
+            You do <strong>not</strong> need to register an account, log in with social profiles, provide your name, credit card, phone number, or disclose your personal contact information to use ClipFatch.
           </p>
         </section>
 
         <section className="p-6 sm:p-8 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 shadow-xs space-y-4">
           <div className="flex items-center gap-2.5 text-slate-900 dark:text-white font-bold text-lg">
             <Server className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
-            <h2>2. Ephemeral Processing &amp; No Media Retention</h2>
+            <h2>2. Ephemeral Media Processing &amp; Temporary Storage</h2>
           </div>
-          <p>
-            When you enter a public video URL into ClipFatch:
-          </p>
+          <p>When you enter a public video link into ClipFatch:</p>
           <ul className="list-disc pl-5 space-y-1.5 text-xs sm:text-sm">
-            <li>Our backend servers query the public stream manifest from the host platform (Facebook, Instagram, or X).</li>
-            <li>If remuxing is necessary (e.g., merging 1080p video with separate audio streams), a temporary media cache is created in an isolated system directory (<code className="px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-900 font-mono text-xs">/tmp/clipfetch/</code>).</li>
-            <li>Once the media file is delivered to your browser, temporary files are automatically pruned.</li>
-            <li><strong>ClipFatch does not maintain a permanent video archive, database of downloaded links, or historical search log.</strong></li>
+            <li>
+              <strong>Manifest Retrieval:</strong> Our backend servers query the public stream manifest from the host platform (Facebook, Instagram, or X).
+            </li>
+            <li>
+              <strong>Metadata Caching:</strong> Public video metadata (title, duration, stream URLs) is temporarily kept in an in-memory cache for up to 10 minutes to minimize repetitive server calls.
+            </li>
+            <li>
+              <strong>Temporary Media Transcoding:</strong> When audio extraction or video remuxing is required (e.g., merging 1080p video with separate AAC audio streams), temporary media chunks are stored in an isolated system directory (<code className="px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-900 font-mono text-xs">.tmp/</code>). Once the download file is delivered to your browser or the task expires, these temporary files are deleted.
+            </li>
+            <li>
+              <strong>No Permanent Media Archive:</strong> ClipFatch does not maintain a permanent video archive, database of downloaded files, or historical log of user download links.
+            </li>
           </ul>
         </section>
 
         <section className="p-6 sm:p-8 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 shadow-xs space-y-4">
           <div className="flex items-center gap-2.5 text-slate-900 dark:text-white font-bold text-lg">
             <ShieldCheck className="w-5 h-5 text-purple-600 dark:text-purple-400" />
-            <h2>3. Information We Collect Automatically</h2>
+            <h2>3. Information Collected for Security &amp; Operations</h2>
           </div>
           <p>
-            Like virtually all web servers, our infrastructure may temporarily process minimal network diagnostics to prevent abuse, Distributed Denial-of-Service (DDoS) attacks, and brute-force hammering:
+            To prevent service abuse, Distributed Denial-of-Service (DDoS) attacks, and brute-force hammering, our infrastructure processes operational technical information:
           </p>
           <ul className="list-disc pl-5 space-y-1.5 text-xs sm:text-sm">
-            <li><strong>IP Addresses:</strong> Used solely in volatile memory by our rate limiter to prevent automated scraping (e.g. limiting excessive API queries within a 15-minute rolling window). We do not correlate IP addresses with user identities.</li>
-            <li><strong>User-Agent &amp; Browser Type:</strong> Analyzed to serve optimal responsive HTML and compatible media codecs.</li>
+            <li>
+              <strong>IP Addresses:</strong> Client IP addresses are processed in volatile memory by our rate limiter across a 15-minute rolling window to prevent automated scraping. In the event of system exceptions or server errors, IP addresses may be recorded in server-side diagnostic logs solely for infrastructure debugging and security analysis.
+            </li>
+            <li>
+              <strong>HTTP Headers &amp; User-Agent:</strong> Standard browser headers are analyzed to deliver compatible media formats and responsive layouts.
+            </li>
           </ul>
         </section>
 
         <section className="p-6 sm:p-8 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 shadow-xs space-y-4">
           <div className="flex items-center gap-2.5 text-slate-900 dark:text-white font-bold text-lg">
             <Cookie className="w-5 h-5 text-amber-600 dark:text-amber-400" />
-            <h2>4. Cookies &amp; Local Storage</h2>
+            <h2>4. Cookies, Local Storage &amp; Third-Party Services</h2>
           </div>
           <p>
-            ClipFatch does not use intrusive third-party cross-site tracking cookies. We only use local browser storage (<code className="px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-900 font-mono text-xs">localStorage</code>) to store your preferred UI settings (such as Dark/Light mode preference).
+            We use browser storage and integrate third-party services as described below:
           </p>
+          <ul className="list-disc pl-5 space-y-2 text-xs sm:text-sm">
+            <li>
+              <strong>Local Storage:</strong> We use browser <code className="px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-900 font-mono text-xs">localStorage</code> to remember your interface preferences, such as Dark/Light mode.
+            </li>
+            <li>
+              <strong>Google Fonts:</strong> Web typography is delivered from Google Fonts (<code className="px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-900 font-mono text-xs">fonts.googleapis.com</code> and <code className="px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-900 font-mono text-xs">fonts.gstatic.com</code>).
+            </li>
+            <li>
+              <strong>Google AdSense Advertising:</strong> We display online advertisements via Google AdSense. Google and its third-party advertising partners use cookies, device identifiers, and similar technologies to serve and personalize ads based on a user's prior visits to this website or other sites across the internet.
+            </li>
+            <li>
+              <strong>Advertising Opt-Out Options:</strong> You may manage or opt out of personalized Google advertising by visiting{' '}
+              <a
+                href="https://www.google.com/settings/ads"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-blue-600 dark:text-blue-400 underline"
+              >
+                Google Ads Settings
+              </a>
+              . Additionally, you can opt out of third-party vendor cookies for personalized advertising through the Digital Advertising Alliance at{' '}
+              <a
+                href="https://optout.aboutads.info/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-blue-600 dark:text-blue-400 underline"
+              >
+                aboutads.info
+              </a>{' '}
+              or{' '}
+              <a
+                href="https://youradchoices.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-blue-600 dark:text-blue-400 underline"
+              >
+                youradchoices.com
+              </a>
+              .
+            </li>
+          </ul>
         </section>
 
         <section className="p-6 sm:p-8 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 shadow-xs space-y-4">
           <div className="flex items-center gap-2.5 text-slate-900 dark:text-white font-bold text-lg">
             <EyeOff className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
-            <h2>5. GDPR &amp; CCPA Privacy Rights</h2>
+            <h2>5. Data Subject Rights (GDPR &amp; CCPA)</h2>
           </div>
           <p>
-            Under the European General Data Protection Regulation (GDPR) and the California Consumer Privacy Act (CCPA), individuals have rights regarding their personal information. Because ClipFatch adheres to a zero-account, zero-retention model, we do not store, sell, or rent your personal data to advertisers or data brokers.
+            Under the European General Data Protection Regulation (GDPR) and the California Consumer Privacy Act (CCPA), individuals hold specific rights regarding their personal information. ClipFatch does not require accounts, does not create persistent user profiles, and does not sell or rent personal information to data brokers.
           </p>
         </section>
 
@@ -96,10 +151,13 @@ export const PrivacyPage: React.FC<LegalPageProps> = ({ onNavigate }) => {
             <h2>6. Contact Us About Privacy</h2>
           </div>
           <p>
-            If you have questions, feedback, or concerns regarding our privacy practices, please contact our privacy compliance team directly at:
+            If you have questions, feedback, or inquiries regarding our privacy policy or operational practices, please contact our support team at:
           </p>
           <p className="font-semibold text-slate-900 dark:text-white">
-            Email: <a href="mailto:support@clipfatch.com" className="text-blue-600 dark:text-blue-400 underline">support@clipfatch.com</a>
+            Email:{' '}
+            <a href="mailto:support@clipfatch.com" className="text-blue-600 dark:text-blue-400 underline">
+              support@clipfatch.com
+            </a>
           </p>
         </section>
       </div>

@@ -293,7 +293,7 @@ export const Hero = forwardRef<HeroHandle, HeroProps>(({
               <Zap className="w-5 h-5 fill-amber-500/20" />
             </div>
             <div>
-              <h2 className="text-sm font-bold text-slate-900 dark:text-white">Instant Output</h2>
+              <p className="text-sm font-bold text-slate-900 dark:text-white">Instant Output</p>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">High-speed media streaming</p>
             </div>
           </div>
@@ -303,7 +303,7 @@ export const Hero = forwardRef<HeroHandle, HeroProps>(({
               <ShieldCheck className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-sm font-bold text-slate-900 dark:text-white">1080p & 720p HD</h2>
+              <p className="text-sm font-bold text-slate-900 dark:text-white">1080p &amp; 720p HD</p>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Crystal clear MP4 containers</p>
             </div>
           </div>
@@ -313,8 +313,8 @@ export const Hero = forwardRef<HeroHandle, HeroProps>(({
               <Smartphone className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-sm font-bold text-slate-900 dark:text-white">Live In-Browser Player</h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Scrub, seek & preview before save</p>
+              <p className="text-sm font-bold text-slate-900 dark:text-white">Live In-Browser Player</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Scrub, seek &amp; preview before save</p>
             </div>
           </div>
 
@@ -323,8 +323,8 @@ export const Hero = forwardRef<HeroHandle, HeroProps>(({
               <Lock className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-sm font-bold text-slate-900 dark:text-white">Studio 320k Audio</h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Lossless MP3 conversion</p>
+              <p className="text-sm font-bold text-slate-900 dark:text-white">320 kbps MP3 Audio</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">High quality MP3 audio extraction</p>
             </div>
           </div>
         </div>
